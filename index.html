@@ -4,8 +4,8 @@
     <meta name="google-adsense-account" content="ca-pub-5624418488456330">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>i love studying · SVG library</title>
-    <meta name="description" content="Browse, preview and download SVG assets from CaptainCSS/i-love-studying-v7">
+    <title>i love studying · best lazylist</title>
+    <meta name="description" content="Browse, preview and download file and HTML assets from CaptainCSS/i-love-studying-v7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -599,10 +599,10 @@
         <div class="wrap">
             <div>
                 <h1>i love studying v7</h1>
-                <p class="hero-sub">SVG library · discord.gg/ils</p>
+                <p class="hero-sub">best lazylist · discord.gg/ils</p>
             </div>
             <div id="fileCountBadge" class="stat hidden">
-                <strong id="fileCount">0</strong><span>SVGs</span>
+                <strong id="fileCount">0</strong><span>files</span>
             </div>
         </div>
     </section>
@@ -613,13 +613,13 @@
             <div class="toolbar">
                 <div class="search">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" id="searchInput" placeholder="Search name or folder…" aria-label="Search SVG files" autocomplete="off">
+                    <input type="search" id="searchInput" placeholder="Search name or folder…" aria-label="Search files" autocomplete="off">
                     <span class="kbd" aria-hidden="true">/</span>
                 </div>
                 <button class="btn" type="button" data-open-source title="Change repository">
                     <i class="fa-brands fa-github"></i><span class="btn-label-wide">Source</span>
                 </button>
-                <button class="btn" type="button" data-add-files title="Add SVG files from your computer">
+                <button class="btn" type="button" data-add-files title="Add files from your computer">
                     <i class="fa-solid fa-upload"></i><span class="btn-label-wide">Add</span>
                 </button>
                 <input type="file" id="fileInput" accept=".svg,image/svg+xml" multiple hidden>
@@ -655,7 +655,7 @@
                 <div class="state-actions">
                     <button id="retryBtn" class="btn btn-primary"><i class="fa-solid fa-rotate-right"></i> Try again</button>
                     <button class="btn" type="button" data-open-source><i class="fa-brands fa-github"></i> Change source</button>
-                    <button class="btn" type="button" data-add-files><i class="fa-solid fa-upload"></i> Add SVGs</button>
+                    <button class="btn" type="button" data-add-files><i class="fa-solid fa-upload"></i> Add files</button>
                 </div>
             </div>
 
@@ -666,7 +666,7 @@
                 <button id="clearBtn" class="btn">Clear search &amp; filters</button>
             </div>
 
-            <div id="svgGrid" class="grid hidden"></div>
+            <div id="fileGrid" class="grid hidden"></div>
         </div>
     </main>
 
@@ -698,7 +698,7 @@
         </form>
     </dialog>
 
-    <div id="dropZone" class="drop">Drop SVG files to add them</div>
+    <div id="dropZone" class="drop">Drop files to add them</div>
 
     <div id="toast" class="toast" role="status" aria-live="polite">
         <span id="toastIcon"></span>
@@ -706,7 +706,7 @@
     </div>
 
     <script>
-        let svgFiles = [];
+        let allFiles = [];
         let filteredFiles = [];
         let activeFolder = 'all';
         let branch = 'main';
@@ -717,7 +717,7 @@
         const emptyState = $('emptyState');
         const errorMessage = $('errorMessage');
         const emptyMessage = $('emptyMessage');
-        const svgGrid = $('svgGrid');
+        const svgGrid = $('fileGrid');
         const searchInput = $('searchInput');
         const fileCountBadge = $('fileCountBadge');
         const fileCount = $('fileCount');
@@ -747,7 +747,7 @@
 
         let cfg = (() => {
             try {
-                const c = JSON.parse(localStorage.getItem('svgSource'));
+                const c = JSON.parse(localStorage.getItem('fileSource'));
                 if (c && c.owner && c.repo) return c;
             } catch (_) {}
             return { owner: 'CaptainCSS', repo: 'i-love-studying-v7', branch: '' };
@@ -778,10 +778,10 @@
         }
 
         function rebuild() {
-            repoFiles.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
-            svgFiles = [...localFiles, ...repoFiles];
-            fileCount.textContent = svgFiles.length;
-            fileCountBadge.classList.toggle('hidden', svgFiles.length === 0);
+            repoFiles.sort((a, b) => (a.type === b.type ? a.path.localeCompare(b.path, undefined, { numeric: true }) : a.type === 'svg' ? -1 : 1));
+            allFiles = [...localFiles, ...repoFiles];
+            fileCount.textContent = allFiles.length;
+            fileCountBadge.classList.toggle('hidden', allFiles.length === 0);
             buildChips();
             applyFilters();
         }
@@ -821,10 +821,10 @@
             if (!list) {
                 repoFiles = [];
                 const msg = rateLimited
-                    ? 'GitHub’s rate limit was reached and the backup source couldn’t load this repo. Wait a few minutes, or add SVGs from your computer.'
+                    ? 'GitHub’s rate limit was reached and the backup source couldn’t load this repo. Wait a few minutes, or add files from your computer.'
                     : notFound
                         ? `Couldn’t find ${owner}/${repo}. Check the name. The repo may also be private.`
-                        : 'Couldn’t reach GitHub. Check your connection, or add SVGs from your computer.';
+                        : 'Couldn’t reach GitHub. Check your connection, or add files from your computer.';
                 if (localFiles.length) {
                     showToast(msg, 'error');
                     rebuild();
@@ -835,9 +835,13 @@
                 return;
             }
 
+            branch = used;
+            const htmlFolder = 'assets/user files/html files/';
             repoFiles = list
-                .filter(p => p.toLowerCase().endsWith('.svg'))
+                .filter(p => p.toLowerCase().endsWith('.svg') ||
+                    (p.toLowerCase().startsWith(htmlFolder) && p.toLowerCase().endsWith('.html')))
                 .map(p => mk(p, rawUrl(p, used)));
+            repoFiles.sort((a, b) => (a.type === b.type ? a.path.localeCompare(b.path, undefined, { numeric: true }) : a.type === 'svg' ? -1 : 1));
             rebuild();
             if (via !== 'GitHub') showToast('Loaded via jsDelivr backup', 'info');
         }
@@ -845,7 +849,7 @@
         function addLocal(fileList) {
             const svgs = [...fileList].filter(f => /\.svg$/i.test(f.name) || f.type === 'image/svg+xml');
             if (!svgs.length) {
-                showToast('Those files aren’t SVGs', 'error');
+                showToast('Those files aren’t files', 'error');
                 return;
             }
             let added = 0;
@@ -857,7 +861,7 @@
                     name: f.name,
                     path: f.name,
                     folder: 'Local',
-                    download_url: URL.createObjectURL(f)
+                    download_url: URL.createObjectURL(f), type: 'svg'
                 });
                 added++;
             });
@@ -867,7 +871,7 @@
 
         function buildChips() {
             const counts = {};
-            svgFiles.forEach(f => {
+            allFiles.forEach(f => {
                 const k = f.folder;
                 counts[k] = (counts[k] || 0) + 1;
             });
@@ -884,13 +888,13 @@
             const make = (key, label, n) =>
                 `<button class="chip" type="button" data-folder="${esc(key)}" aria-pressed="${activeFolder === key}">${esc(label)}<small>${n}</small></button>`;
 
-            chipsEl.innerHTML = make('all', 'All', svgFiles.length) + folders.map(f => make(f, f, counts[f])).join('');
+            chipsEl.innerHTML = make('all', 'All', allFiles.length) + folders.map(f => make(f, f, counts[f])).join('');
             chipsEl.classList.remove('hidden');
         }
 
         function applyFilters() {
             const q = searchInput.value.toLowerCase().trim();
-            filteredFiles = svgFiles.filter(f => {
+            filteredFiles = allFiles.filter(f => {
                 const inFolder = activeFolder === 'all' || f.folder === activeFolder;
                 const inQuery = !q || f.name.toLowerCase().includes(q) || f.path.toLowerCase().includes(q);
                 return inFolder && inQuery;
@@ -905,9 +909,9 @@
                 const q = searchInput.value.trim();
                 emptyMessage.textContent = q
                     ? `Nothing matches “${q}”. Try a shorter name or clear the filters.`
-                    : (svgFiles.length
-                        ? 'This folder has no SVG files.'
-                        : `No SVG files found in ${cfg.owner}/${cfg.repo}. You can add some from your computer.`);
+                    : (allFiles.length
+                        ? 'This folder has no files.'
+                        : `No files found in ${cfg.owner}/${cfg.repo}. You can add some from your computer.`);
                 resultsLine.textContent = '';
                 downloadAllBtn.classList.add('hidden');
                 showState('empty');
@@ -916,17 +920,18 @@
 
             showState('grid');
             downloadAllBtn.classList.remove('hidden');
-            downloadAllLabel.textContent = filteredFiles.length === svgFiles.length
+            downloadAllLabel.textContent = filteredFiles.length === allFiles.length
                 ? `ZIP (${filteredFiles.length})`
                 : `ZIP (${filteredFiles.length})`;
-            resultsLine.innerHTML = `Showing <b>${filteredFiles.length}</b> of <b>${svgFiles.length}</b>`;
+            resultsLine.innerHTML = `Showing <b>${filteredFiles.length}</b> of <b>${allFiles.length}</b>`;
 
             const html = filteredFiles.map((file, i) => `
                 <article class="card" style="--n:${Math.min(i, 12)}">
                     <div class="preview">
                         ${file.folder !== 'Root' ? `<span class="tag${file.folder === 'Local' ? ' local' : ''}">${esc(file.folder)}</span>` : ''}
-                        <div class="preview-note">Loading…</div>
-                        <img src="${esc(file.download_url)}" alt="${esc(file.name)}" loading="lazy" class="hidden" data-preview>
+                        ${file.type === 'html'
+                            ? '<div style="text-align:center;color:#fff"><i class="fa-brands fa-html5" style="font-size:48px"></i><div style="font:600 12px var(--mono);margin-top:8px">HTML PAGE</div></div>'
+                            : `<div class="preview-note">Loading…</div><img src="${esc(file.download_url)}" alt="${esc(file.name)}" loading="lazy" class="hidden" data-preview>`}
                     </div>
                     <div class="card-body">
                         <h3 class="card-name" title="${esc(file.name)}">${esc(file.name)}</h3>
@@ -939,7 +944,7 @@
                         <button class="btn btn-icon" type="button" data-action="copy" data-i="${i}" title="Copy link" aria-label="Copy link to ${esc(file.name)}">
                             <i class="fa-regular fa-copy"></i>
                         </button>
-                        <a class="btn btn-icon" href="${esc(file.download_url)}" target="_blank" rel="noopener noreferrer" title="Open raw file" aria-label="Open ${esc(file.name)}">
+                        <a class="btn btn-icon" href="${esc(file.preview_url || file.download_url)}" target="_blank" rel="noopener noreferrer" title="${file.type === 'html' ? 'Preview HTML page' : 'Open raw file'}" aria-label="Open ${esc(file.name)}">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </div>
@@ -1057,7 +1062,7 @@
                     if (!res.ok) throw new Error(`Couldn’t fetch ${list[i].name}`);
                     zip.file(list[i].path, await res.blob());
                 }
-                saveBlob(await zip.generateAsync({ type: 'blob' }), `${cfg.repo}-svgs.zip`);
+                saveBlob(await zip.generateAsync({ type: 'blob' }), `${cfg.repo}-files.zip`);
                 showToast(`Downloaded ${list.length} files as ZIP`, 'success');
             } catch (err) {
                 console.error('ZIP failed, falling back to single downloads:', err);
@@ -1157,7 +1162,7 @@
             let br = $('srcBranch').value.trim();
             if (!br && parts[2] === 'tree' && parts[3]) br = parts.slice(3).join('/');
             cfg = { owner: parts[0], repo: parts[1], branch: br };
-            try { localStorage.setItem('svgSource', JSON.stringify(cfg)); } catch (_) {}
+            try { localStorage.setItem('fileSource', JSON.stringify(cfg)); } catch (_) {}
             srcDialog.close();
             fetchRepoContents();
         });
@@ -1190,13 +1195,13 @@
             svgGrid.classList.toggle('bg-light', mode === 'light');
             document.querySelectorAll('[data-bg]').forEach(b =>
                 b.setAttribute('aria-pressed', String(b.dataset.bg === mode)));
-            try { localStorage.setItem('svgPreviewBg', mode); } catch (_) {}
+            try { localStorage.setItem('filePreviewBg', mode); } catch (_) {}
         }
         document.querySelectorAll('[data-bg]').forEach(b =>
             b.addEventListener('click', () => setPreviewBg(b.dataset.bg)));
         let savedBg = 'dark';
         try {
-            if (localStorage.getItem('svgPreviewBg') === 'light') savedBg = 'light';
+            if (localStorage.getItem('filePreviewBg') === 'light') savedBg = 'light';
         } catch (_) {}
         setPreviewBg(savedBg);
 
