@@ -1225,6 +1225,12 @@
         setTheme(savedTheme);
 
         window.addEventListener('load', fetchRepoContents);
+        const handleBeforeUnload = (event) => {
+            event.preventDefault();
+            event.returnValue = true; // Legacy fallback
+        };
+        window.addEventListener("beforeunload", handleBeforeUnload);
+        window.removeEventListener("beforeunload", handleBeforeUnload);
     </script>
 </body>
 </html>
