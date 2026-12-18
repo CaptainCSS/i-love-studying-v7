@@ -283,6 +283,13 @@
             background: var(--bg);
         }
         .game-frame-state .state { max-width: 480px; width: 100%; }
+        body.game-fs { overflow: hidden; }
+        body.game-fs .chrome { display: none !important; }
+        body.game-fs .panel-game { position: fixed; inset: 0; z-index: 200; }
+        body.game-fs .panel-game .game-frame,
+        body.game-fs .panel-game .game-frame-state { min-height: 100vh; height: 100vh; }
+        #gameFsExit { position: fixed; top: 10px; right: 10px; z-index: 300; opacity: .72; }
+        #gameFsExit:hover { opacity: 1; }
         .games-more .btn { height: 44px; padding: 0 22px; }
 
         .topbar {
@@ -705,10 +712,17 @@
                 <a class="btn" id="repoLink" href="https://github.com/CaptainCSS/i-love-studying-v7" target="_blank" rel="noopener noreferrer">
                     <i class="fa-brands fa-github"></i><span class="btn-label-wide">Repo</span>
                 </a>
+                <button class="btn hidden" id="gameFullscreenBtn" type="button" title="Fullscreen" aria-label="Fullscreen game">
+                    <i class="fa-solid fa-expand"></i><span class="btn-label-wide">Fullscreen</span>
+                </button>
             </div>
         </div>
     </header>
     </div>
+
+    <button class="btn hidden" id="gameFsExit" type="button" title="Exit fullscreen" aria-label="Exit fullscreen">
+        <i class="fa-solid fa-compress"></i><span class="btn-label-wide">Exit fullscreen</span>
+    </button>
 
     <section id="panel-home" class="panel" role="tabpanel" aria-label="Home">
         <div class="home">
@@ -1448,10 +1462,51 @@
                 const panel = $(pid);
                 if (panel) panel.classList.toggle('hidden', pid !== activePanel);
             });
+            const inGame = !!(activeApp && activeApp.panelDynamic);
+            const themeSwitch = document.querySelector('.theme-switch');
+            const repoLink = $('repoLink');
+            const fsBtn = $('gameFullscreenBtn');
+            if (themeSwitch) themeSwitch.classList.toggle('hidden', inGame);
+            if (repoLink) repoLink.classList.toggle('hidden', inGame);
+            if (fsBtn) fsBtn.classList.toggle('hidden', !inGame);
+            if (!inGame && document.body && document.body.classList.contains('game-fs')) exitGameFullscreen();
             if (activeTab === 'files') document.title = 'Files · i love studying';
-            else if (activeApp && activeApp.panelDynamic) document.title = `${activeApp.title} · i love studying`;
+            else if (inGame) document.title = `${activeApp.title} · i love studying`;
             else document.title = 'i love studying';
         }
+
+        function activeGamePanel() {
+            const app = APPS[activeTab];
+            return app && app.panelDynamic ? document.getElementById(app.panel) : null;
+        }
+        function enterGameFullscreen() {
+            const panel = activeGamePanel();
+            if (!panel) return;
+            document.body.classList.add('game-fs');
+            $('gameFsExit').classList.remove('hidden');
+            $('gameFullscreenBtn').innerHTML = '<i class="fa-solid fa-compress"></i><span class="btn-label-wide">Exit fullscreen</span>';
+            try {
+                if (!document.fullscreenElement && panel.requestFullscreen) {
+                    panel.requestFullscreen().catch(() => {});
+                }
+            } catch (_) {}
+        }
+        function exitGameFullscreen() {
+            document.body.classList.remove('game-fs');
+            $('gameFsExit').classList.add('hidden');
+            $('gameFullscreenBtn').innerHTML = '<i class="fa-solid fa-expand"></i><span class="btn-label-wide">Fullscreen</span>';
+            try {
+                if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            } catch (_) {}
+        }
+        $('gameFullscreenBtn').addEventListener('click', () => {
+            if (document.body.classList.contains('game-fs')) exitGameFullscreen();
+            else enterGameFullscreen();
+        });
+        $('gameFsExit').addEventListener('click', exitGameFullscreen);
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && document.body.classList.contains('game-fs')) exitGameFullscreen();
+        });
 
         function activateTab(id) {
             if (!APPS[id]) return;
@@ -1516,7 +1571,8 @@
         renderHomeApps();
 
         // Games
-        const GAMES_JSON_URL = encodeURI('assets/user files/games/gamesources.json');
+        const GAMES_JSON_URL = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/user%20files/games/gamesources.json';
+        const GAMES_JSON_URL_LOCAL = encodeURI('assets/user files/games/gamesources.json');
         const GAME_PAGE = 60;
         const gameSearch = $('gameSearch');
         const gameGrid = $('gameGrid');
@@ -1551,6 +1607,16 @@
             return tag + html;
         }
 
+        const GAME_FRAME_ALLOW = [
+            'autoplay', 'fullscreen', 'gamepad', 'accelerometer', 'gyroscope', 'magnetometer',
+            'clipboard-read', 'clipboard-write', 'encrypted-media', 'picture-in-picture',
+            'screen-wake-lock', 'pointer-lock', 'vibrate', 'xr-spatial-tracking',
+            'speaker-selection', 'display-capture', 'microphone', 'camera', 'midi',
+            'web-share', 'idle-detection', 'keyboard-map', 'local-fonts', 'cross-origin-isolated',
+            'storage-access', 'payment', 'usb', 'bluetooth', 'hid', 'serial', 'geolocation',
+            'publickey-credentials-get', 'otp-credentials', 'window-management'
+        ].join('; ');
+
         let gamePanelSeq = 0;
 
         async function openGame(game) {
@@ -1583,8 +1649,11 @@
                 const frame = document.createElement('iframe');
                 frame.className = 'game-frame';
                 frame.title = game.name;
-                frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write');
+                frame.setAttribute('allow', GAME_FRAME_ALLOW);
                 frame.setAttribute('allowfullscreen', '');
+                frame.setAttribute('webkitallowfullscreen', '');
+                frame.setAttribute('mozallowfullscreen', '');
+                frame.setAttribute('allowpaymentrequest', '');
                 frame.srcdoc = injectBase(html, baseHref);
                 panel.replaceChildren(frame);
             } catch (err) {
@@ -1703,11 +1772,17 @@
             gamesLoading = true;
             showGamesState('loading');
             try {
-                let srcRes = await timedFetch(GAMES_JSON_URL);
-                if (!srcRes.ok) {
-                    srcRes = await timedFetch('https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/user%20files/games/gamesources.json');
+                let srcRes = null;
+                try {
+                    const online = await timedFetch(GAMES_JSON_URL);
+                    if (online.ok) srcRes = online;
+                } catch (e) { /* offline or file:// - try local copy */ }
+                if (!srcRes) {
+                    try {
+                        srcRes = await timedFetch(GAMES_JSON_URL_LOCAL);
+                    } catch (e) { /* local copy not available */ }
                 }
-                if (!srcRes.ok) throw new Error('Couldn’t load gamesources.json');
+                if (!srcRes || !srcRes.ok) throw new Error('Couldn’t load gamesources.json');
                 const data = await srcRes.json();
                 const repos = Array.isArray(data.repositories) ? data.repositories : [];
                 const sources = repos.filter(r => (r.type || 'games') === 'games');
