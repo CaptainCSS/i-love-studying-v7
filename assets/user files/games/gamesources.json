@@ -1,0 +1,66 @@
+
+{
+  "version": 2,
+  "repositories": [
+    {
+      "id": "gn-math",
+      "name": "GN-Math Games",
+      "type": "games",
+      "owner": "gn-math",
+      "repository": "html",
+      "branch": "main",
+      "source": "https://github.com/gn-math/html",
+      "api": "https://api.github.com/repos/gn-math/html/git/trees/main?recursive=1",
+      "rawUrl": "https://raw.githubusercontent.com/gn-math/html/main/{path}",
+      "filePageUrl": "https://github.com/gn-math/html/blob/main/{path}",
+      "description": "GN-Math game HTML files"
+    },
+    {
+      "id": "gn-math-titles",
+      "name": "GN-Math Titles",
+      "type": "metadata",
+      "owner": "gn-math",
+      "repository": "assets",
+      "branch": "main",
+      "source": "https://github.com/gn-math/assets",
+      "file": "zones.json",
+      "api": "https://raw.githubusercontent.com/gn-math/assets/main/zones.json",
+      "description": "Game titles, IDs, URLs, authors, and cover references",
+      "fields": {
+        "id": "id",
+        "title": "name",
+        "cover": "cover",
+        "url": "url",
+        "author": "author",
+        "authorLink": "authorLink"
+      }
+    },
+    {
+      "id": "gn-math-covers",
+      "name": "GN-Math Icons and Covers",
+      "type": "images",
+      "owner": "gn-math",
+      "repository": "covers",
+      "branch": "main",
+      "source": "https://github.com/gn-math/covers",
+      "api": "https://api.github.com/repos/gn-math/covers/git/trees/main?recursive=1",
+      "rawUrl": "https://raw.githubusercontent.com/gn-math/covers/main/{path}",
+      "filePageUrl": "https://github.com/gn-math/covers/blob/main/{path}",
+      "description": "GN-Math game icons and cover images"
+    },
+    {
+      "id": "ugs",
+      "name": "Ultimate Game Stash",
+      "type": "games",
+      "owner": "bubbls",
+      "repository": "ugs-singlefile",
+      "branch": "main",
+      "directory": "UGS-Files",
+      "source": "https://github.com/bubbls/ugs-singlefile/tree/main/UGS-Files",
+      "api": "https://api.github.com/repos/bubbls/ugs-singlefile/git/trees/main?recursive=1",
+      "rawUrl": "https://raw.githubusercontent.com/bubbls/ugs-singlefile/main/{path}",
+      "filePageUrl": "https://github.com/bubbls/ugs-singlefile/blob/main/{path}",
+      "description": "Ultimate Game Stash single-file games"
+    }
+  ]
+}

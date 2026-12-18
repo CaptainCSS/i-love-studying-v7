@@ -159,8 +159,133 @@
         .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 3.5vw, 28px); }
 
         /* ── Header ── */
+        /* ── Browser chrome ── */
+        .chrome { position: sticky; top: 0; z-index: 50; }
+        .tabstrip {
+            display: flex; align-items: flex-end; gap: 4px;
+            padding: 8px 10px 0; overflow-x: auto;
+            background: color-mix(in srgb, var(--ink) 14%, var(--bg));
+            transition: background .25s ease;
+        }
+        .tab-list { display: flex; align-items: flex-end; gap: 4px; }
+        .tab {
+            display: flex; align-items: center; gap: 8px;
+            height: 36px; padding: 0 10px 0 12px; max-width: 200px;
+            background: color-mix(in srgb, var(--bg) 65%, var(--paper));
+            color: var(--muted); border: 2px solid var(--ink); border-bottom: none;
+            border-radius: 10px 10px 0 0; font-weight: 700; font-size: 13px;
+            cursor: pointer; user-select: none; white-space: nowrap;
+            transition: background .15s ease, color .15s ease;
+        }
+        .tab:hover { color: var(--ink); }
+        .tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+        .tab i { font-size: 12px; flex: none; }
+        .tab-title { overflow: hidden; text-overflow: ellipsis; }
+        .tab-close {
+            display: grid; place-items: center; flex: none;
+            width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px;
+            background: transparent; color: inherit; font-size: 11px; cursor: pointer;
+        }
+        .tab-close:hover { background: var(--soft); }
+        .new-tab {
+            display: grid; place-items: center; flex: none;
+            width: 30px; height: 30px; margin: 0 0 4px 2px; padding: 0;
+            background: transparent; border: 0; border-radius: 8px;
+            color: var(--muted); font-size: 14px; cursor: pointer;
+        }
+        .new-tab:hover { background: var(--soft); color: var(--ink); }
+
+        /* ── Tab panels ── */
+        .panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .home {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: clamp(24px, 6vh, 72px) 20px;
+            background-image: radial-gradient(color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 1.5px);
+            background-size: 18px 18px;
+        }
+        .home-window {
+            width: min(680px, 100%); overflow: hidden;
+            background: var(--paper); border: 2px solid var(--ink);
+            border-radius: var(--radius); box-shadow: 6px 6px 0 var(--ink);
+        }
+        .home-titlebar {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 9px 12px; color: #fff;
+            background: linear-gradient(90deg, var(--hero-from), var(--hero-mid) 55%, var(--hero-to));
+            border-bottom: 2px solid var(--ink);
+            font-weight: 800; font-size: 13px; letter-spacing: 0.02em;
+        }
+        .home-titlebar .tb-name { display: flex; align-items: center; gap: 8px; }
+        .home-titlebar .tb-dots { display: flex; gap: 5px; }
+        .home-titlebar .tb-dots span {
+            width: 12px; height: 12px; display: block;
+            border: 1.5px solid #fff; border-radius: 3px;
+            background: rgba(255,255,255,.22);
+        }
+        .home-body {
+            padding: clamp(30px, 6vw, 56px) clamp(22px, 5vw, 48px);
+            text-align: center;
+        }
+        .home-body h1 {
+            margin: 0; font-weight: 900; font-stretch: 115%;
+            font-size: clamp(40px, 9vw, 84px); line-height: .92;
+            letter-spacing: -0.045em;
+        }
+        .home-body h1 span { color: var(--accent); }
+        .home-rule {
+            width: 76px; height: 6px; margin: 22px auto 32px;
+            background: var(--accent); border: 2px solid var(--ink);
+            box-shadow: 3px 3px 0 var(--ink);
+        }
+        .home-apps { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+        .home-app {
+            display: inline-flex; align-items: center; gap: 10px;
+            height: 52px; padding: 0 24px;
+            background: var(--accent); color: #fff;
+            border: 2px solid var(--ink); border-radius: var(--radius-sm);
+            box-shadow: 3px 3px 0 var(--ink);
+            font-weight: 800; font-size: 16px; cursor: pointer;
+            transition: transform .13s cubic-bezier(.2,.7,.2,1), box-shadow .13s, background .13s;
+        }
+        .home-app:hover {
+            background: var(--accent-hi);
+            transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink);
+        }
+        .home-app:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+        .home-app i { font-size: 16px; }
+
+        /* ── Games tab ── */
+        .game-art {
+            position: relative; height: 140px; display: grid; place-items: center;
+            border-radius: 9px; border: 2px solid var(--ink); overflow: hidden;
+            background:
+                radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 72%),
+                color-mix(in srgb, var(--soft) 55%, var(--paper));
+        }
+        .game-art i {
+            font-size: 54px; color: var(--accent);
+            filter: drop-shadow(3px 3px 0 var(--ink));
+        }
+        .card.game-card .tag { background: var(--accent); color: #fff; }
+        .game-cover {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        .games-more { display: flex; justify-content: center; margin-top: 26px; }
+        .panel-game { background: #0a0d12; }
+        .game-frame {
+            flex: 1; display: block; width: 100%; border: 0;
+            min-height: calc(100vh - 114px); background: #0a0d12;
+        }
+        .game-frame-state {
+            flex: 1; display: grid; place-items: center;
+            padding: 32px 20px; min-height: calc(100vh - 114px);
+            background: var(--bg);
+        }
+        .game-frame-state .state { max-width: 480px; width: 100%; }
+        .games-more .btn { height: 44px; padding: 0 22px; }
+
         .topbar {
-            position: sticky; top: 0; z-index: 50;
             background: color-mix(in srgb, var(--paper) 92%, transparent);
             backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             border-bottom: 2px solid var(--ink);
@@ -270,7 +395,7 @@
         /* ── Toolbar ── */
         main { flex: 1; width: 100%; padding-bottom: 120px; }
         .toolbar {
-            position: sticky; top: 76px; z-index: 30;
+            position: sticky; top: 122px; z-index: 30;
             display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
             padding: 12px; background: var(--paper);
             border: 2px solid var(--ink); border-radius: 14px;
@@ -456,22 +581,6 @@
         .state p { margin: 0 0 20px; color: var(--muted); max-width: 42ch; font-size: 14px; }
         .state-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
-        /* Dock */
-        .dock {
-            position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-            z-index: 40; display: flex; align-items: center; gap: 11px;
-            padding: 14px 28px; background: var(--ink); color: #fff;
-            border: 2px solid var(--ink); border-radius: 999px;
-            box-shadow: 0 12px 32px rgba(10,13,18,.3);
-            font-weight: 800; font-size: 15px; white-space: nowrap;
-            transition: transform .15s cubic-bezier(.2,.7,.2,1), background .15s, box-shadow .15s;
-        }
-        .dock:hover {
-            background: #151b27; transform: translate(-50%, -3px);
-            box-shadow: 0 16px 36px rgba(10,13,18,.35);
-        }
-        .dock i { color: var(--accent-hi); font-size: 1.05em; }
-
         /* Footer */
         footer {
             background: var(--ink); color: var(--muted); padding: 18px 0; margin-top: auto;
@@ -560,8 +669,8 @@
         @media (max-width: 640px) {
             .brand-name, .btn-label-wide { display: none; }
             .hero .wrap { align-items: flex-start; }
-            .toolbar { top: 68px; }
-            .dock { padding: 11px 20px; font-size: 13px; }
+            .toolbar { top: 114px; }
+            .tab { max-width: 150px; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -571,6 +680,11 @@
 </head>
 <body>
 
+    <div class="chrome">
+    <div class="tabstrip" aria-label="Browser tabs">
+        <div class="tab-list" id="tabList" role="tablist" aria-label="Open tabs"></div>
+        <button class="new-tab" id="newTabBtn" type="button" title="New home tab" aria-label="New home tab"><i class="fa-solid fa-plus"></i></button>
+    </div>
     <header class="topbar">
         <div class="wrap">
             <div class="brand">
@@ -594,7 +708,25 @@
             </div>
         </div>
     </header>
+    </div>
 
+    <section id="panel-home" class="panel" role="tabpanel" aria-label="Home">
+        <div class="home">
+            <div class="home-window">
+                <div class="home-titlebar">
+                    <span class="tb-name"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Home</span>
+                    <span class="tb-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                </div>
+                <div class="home-body">
+                    <h1>i love <span>studying</span></h1>
+                    <div class="home-rule" aria-hidden="true"></div>
+                    <div class="home-apps" id="homeApps"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="panel-files" class="panel hidden" role="tabpanel" aria-label="Files">
     <section class="hero">
         <div class="wrap">
             <div>
@@ -676,10 +808,69 @@
             <p>Source: <code class="srcName">CaptainCSS/i-love-studying-v7</code></p>
         </div>
     </footer>
+    </section>
 
-    <a class="dock" href="dashboard.html">
-        <i class="fa-solid fa-gauge-high"></i> Dashboard
-    </a>
+    <section id="panel-games" class="panel hidden" role="tabpanel" aria-label="Games">
+        <section class="hero">
+            <div class="wrap">
+                <div>
+                    <h1>games</h1>
+                    <p class="hero-sub">play games from GitHub sources</p>
+                </div>
+                <div id="gameCountBadge" class="stat hidden">
+                    <strong id="gameCount">0</strong><span>games</span>
+                </div>
+            </div>
+        </section>
+
+        <main>
+            <div class="wrap">
+                <div class="toolbar">
+                    <div class="search">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <input type="search" id="gameSearch" placeholder="Search games…" aria-label="Search games" autocomplete="off">
+                    </div>
+                    <button id="gamesRefreshBtn" class="btn btn-icon" title="Refresh games" aria-label="Refresh games">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+
+                <div id="gameChips" class="chips hidden" role="group" aria-label="Filter by source"></div>
+
+                <div class="results-bar">
+                    <div id="gameResultsLine" class="results-line" aria-live="polite"></div>
+                </div>
+
+                <div id="gamesLoading" class="grid" aria-label="Loading games">
+                    <div class="skeleton"><div class="sk p"></div><div class="sk l1"></div><div class="sk l2"></div><div class="sk b"></div></div>
+                    <div class="skeleton"><div class="sk p"></div><div class="sk l1"></div><div class="sk l2"></div><div class="sk b"></div></div>
+                    <div class="skeleton"><div class="sk p"></div><div class="sk l1"></div><div class="sk l2"></div><div class="sk b"></div></div>
+                    <div class="skeleton"><div class="sk p"></div><div class="sk l1"></div><div class="sk l2"></div><div class="sk b"></div></div>
+                </div>
+
+                <div id="gamesError" class="state error hidden">
+                    <div class="state-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <h3>Couldn’t load the games</h3>
+                    <p id="gamesErrorMsg">GitHub didn’t respond. Check your connection, then try again.</p>
+                    <div class="state-actions">
+                        <button id="gamesRetryBtn" class="btn btn-primary"><i class="fa-solid fa-rotate-right"></i> Try again</button>
+                    </div>
+                </div>
+
+                <div id="gamesEmpty" class="state hidden">
+                    <div class="state-icon"><i class="fa-solid fa-gamepad"></i></div>
+                    <h3>No games match</h3>
+                    <p id="gamesEmptyMsg">Nothing matches your search. Try a shorter name or clear the filters.</p>
+                    <button id="gamesClearBtn" class="btn">Clear search &amp; filters</button>
+                </div>
+
+                <div id="gameGrid" class="grid hidden"></div>
+                <div id="gamesMoreWrap" class="games-more hidden">
+                    <button class="btn" id="gamesMoreBtn" type="button">Show more</button>
+                </div>
+            </div>
+        </main>
+    </section>
 
     <dialog id="sourceDialog">
         <form id="sourceForm" novalidate>
@@ -1127,12 +1318,16 @@
         document.addEventListener('keydown', (e) => {
             const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
             if (e.key === '/' && !typing) {
-                e.preventDefault();
-                searchInput.focus();
+                if (activeTab === 'files') { e.preventDefault(); searchInput.focus(); }
+                else if (activeTab === 'games') { e.preventDefault(); $('gameSearch').focus(); }
             } else if (e.key === 'Escape' && document.activeElement === searchInput) {
                 searchInput.value = '';
                 applyFilters();
                 searchInput.blur();
+            } else if (e.key === 'Escape' && document.activeElement === $('gameSearch')) {
+                $('gameSearch').value = '';
+                applyGameFilters();
+                $('gameSearch').blur();
             }
         });
 
@@ -1223,6 +1418,458 @@
             if (s) savedTheme = s;
         } catch (_) {}
         setTheme(savedTheme);
+
+        // Browser tabs
+        const APPS = {
+            home: { title: 'Home', panel: 'panel-home', icon: 'fa-house', closable: false, onHome: false },
+            files: { title: 'Files', panel: 'panel-files', icon: 'fa-folder-open', closable: true, onHome: true },
+            games: { title: 'Games', panel: 'panel-games', icon: 'fa-gamepad', closable: true, onHome: true }
+        };
+        let openTabs = ['home'];
+        let activeTab = 'home';
+        const tabList = $('tabList');
+
+        function renderTabs() {
+            tabList.innerHTML = openTabs.map(id => {
+                const app = APPS[id];
+                if (!app) return '';
+                const selected = id === activeTab;
+                const title = esc(app.title);
+                return `<div class="tab" role="tab" tabindex="0" data-tab="${esc(id)}" aria-selected="${selected}">
+                    <i class="fa-solid ${app.icon}" aria-hidden="true"></i>
+                    <span class="tab-title">${title}</span>
+                    ${app.closable ? `<button class="tab-close" type="button" data-close="${esc(id)}" aria-label="Close ${title} tab"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                </div>`;
+            }).join('');
+            const activeApp = APPS[activeTab];
+            const activePanel = activeApp ? activeApp.panel : null;
+            const panelIds = new Set(Object.values(APPS).map(a => a.panel));
+            panelIds.forEach(pid => {
+                const panel = $(pid);
+                if (panel) panel.classList.toggle('hidden', pid !== activePanel);
+            });
+            if (activeTab === 'files') document.title = 'Files · i love studying';
+            else if (activeApp && activeApp.panelDynamic) document.title = `${activeApp.title} · i love studying`;
+            else document.title = 'i love studying';
+        }
+
+        function activateTab(id) {
+            if (!APPS[id]) return;
+            if (!openTabs.includes(id)) openTabs.push(id);
+            activeTab = id;
+            renderTabs();
+            if (id === 'games' && !gamesLoaded && !gamesLoading) fetchGames();
+        }
+
+        function closeTab(id) {
+            const app = APPS[id];
+            if (!app || !app.closable) return;
+            const i = openTabs.indexOf(id);
+            if (i === -1) return;
+            openTabs.splice(i, 1);
+            if (app.dynamic) {
+                if (app.panelDynamic) {
+                    const panel = document.getElementById(app.panel);
+                    if (panel) panel.remove();
+                }
+                delete APPS[id];
+            }
+            if (activeTab === id) activeTab = openTabs[Math.max(0, i - 1)];
+            renderTabs();
+        }
+
+        tabList.addEventListener('click', (e) => {
+            const close = e.target.closest('[data-close]');
+            if (close) { closeTab(close.dataset.close); return; }
+            const tab = e.target.closest('[data-tab]');
+            if (tab) activateTab(tab.dataset.tab);
+        });
+        tabList.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const tab = e.target.closest('[data-tab]');
+            if (!tab || e.target.closest('[data-close]')) return;
+            e.preventDefault();
+            activateTab(tab.dataset.tab);
+        });
+        const homeApps = $('homeApps');
+        function renderHomeApps() {
+            homeApps.innerHTML = Object.entries(APPS)
+                .filter(([, app]) => app.onHome)
+                .map(([id, app]) => `<button class="home-app" type="button" data-open-tab="${id}">
+                    <i class="fa-solid ${app.icon}" aria-hidden="true"></i>${app.title}
+                </button>`).join('');
+        }
+        homeApps.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-open-tab]');
+            if (btn) activateTab(btn.dataset.openTab);
+        });
+
+        let homeTabSeq = 0;
+        function newHomeTab() {
+            const id = 'home:' + (++homeTabSeq);
+            APPS[id] = { title: 'Home', panel: 'panel-home', icon: 'fa-house', closable: true, onHome: false, dynamic: true, panelDynamic: false };
+            openTabs.push(id);
+            activateTab(id);
+        }
+        $('newTabBtn').addEventListener('click', newHomeTab);
+        renderTabs();
+        renderHomeApps();
+
+        // Games
+        const GAMES_JSON_URL = encodeURI('assets/user files/games/gamesources.json');
+        const GAME_PAGE = 60;
+        const gameSearch = $('gameSearch');
+        const gameGrid = $('gameGrid');
+        const gamesLoadingEl = $('gamesLoading');
+        const gamesError = $('gamesError');
+        const gamesEmpty = $('gamesEmpty');
+        const gameChips = $('gameChips');
+        const gamesMoreWrap = $('gamesMoreWrap');
+        const gamesMoreBtn = $('gamesMoreBtn');
+        let games = [], filteredGames = [], gameSources = [];
+        let activeGameSource = 'all', gamesLoaded = false, gamesLoading = false, gameLimit = GAME_PAGE;
+
+        function cleanGameName(path) {
+            let base = path.split('/').pop().replace(/\.html?$/i, '');
+            try { base = decodeURIComponent(base); } catch (_) {}
+            return base.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || base;
+        }
+
+        function gameRawUrl(src, path) {
+            const enc = path.split('/').map(encodeURIComponent).join('/');
+            if (src.rawUrl) return src.rawUrl.replace('{path}', enc);
+            return `https://raw.githubusercontent.com/${src.owner}/${src.repository}/${src.branch || 'main'}/${enc}`;
+        }
+
+        function injectBase(html, baseHref) {
+            if (/<base[\s>]/i.test(html)) return html;
+            const tag = `<base href="${baseHref.replace(/"/g, '&quot;')}">`;
+            if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + tag);
+            if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, m => m + '<head>' + tag + '</head>');
+            const doc = html.match(/^\s*<!doctype[^>]*>/i);
+            if (doc) return doc[0] + tag + html.slice(doc[0].length);
+            return tag + html;
+        }
+
+        let gamePanelSeq = 0;
+
+        async function openGame(game) {
+            const key = 'game:' + game.id;
+            if (APPS[key]) { activateTab(key); return; }
+            const panelId = 'panel-game-' + (++gamePanelSeq);
+            const panel = document.createElement('section');
+            panel.id = panelId;
+            panel.className = 'panel panel-game hidden';
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-label', game.name);
+            panel.innerHTML = `<div class="game-frame-state">
+                <div class="state">
+                    <div class="state-icon"><i class="fa-solid fa-spinner fa-spin"></i></div>
+                    <h3>Loading ${esc(game.name)}…</h3>
+                    <p>Fetching the game files.</p>
+                </div>
+            </div>`;
+            document.getElementById('sourceDialog').before(panel);
+            APPS[key] = { title: game.name, panel: panelId, icon: 'fa-gamepad', closable: true, onHome: false, dynamic: true, panelDynamic: true };
+            openTabs.push(key);
+            activeTab = key;
+            renderTabs();
+            try {
+                const res = await fetch(game.url);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const html = await res.text();
+                const baseHref = game.url.slice(0, game.url.lastIndexOf('/') + 1);
+                if (!APPS[key] || !document.getElementById(panelId)) return;
+                const frame = document.createElement('iframe');
+                frame.className = 'game-frame';
+                frame.title = game.name;
+                frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write');
+                frame.setAttribute('allowfullscreen', '');
+                frame.srcdoc = injectBase(html, baseHref);
+                panel.replaceChildren(frame);
+            } catch (err) {
+                if (!APPS[key] || !document.getElementById(panelId)) return;
+                panel.innerHTML = `<div class="game-frame-state">
+                    <div class="state error">
+                        <div class="state-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <h3>Couldn’t load ${esc(game.name)}</h3>
+                        <p>${esc(err.message || 'The game file didn’t load.')}</p>
+                        <div class="state-actions">
+                            <button class="btn btn-primary" type="button" data-retry-game><i class="fa-solid fa-rotate-right"></i> Try again</button>
+                            <a class="btn" href="${esc(game.url)}" target="_blank" rel="noopener noreferrer">Open original file</a>
+                        </div>
+                    </div>
+                </div>`;
+                const retry = panel.querySelector('[data-retry-game]');
+                if (retry) retry.addEventListener('click', () => { closeTab(key); openGame(game); });
+            }
+        }
+
+        function matchesGameFilter(src, path) {
+            const p = path.toLowerCase();
+            const dir = (src.directory || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+            if (dir && !p.startsWith(dir + '/')) return false;
+            if (!/\.html?$/i.test(p)) return false;
+            const f = (src.fileFilter || '*').trim();
+            if (f && f !== '*') {
+                const rx = new RegExp('^' + f.split('*')
+                    .map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+                    .join('.*') + '$', 'i');
+                if (!rx.test(path.split('/').pop())) return false;
+            }
+            return true;
+        }
+
+        function showGamesState(state) {
+            gamesLoadingEl.classList.toggle('hidden', state !== 'loading');
+            gamesError.classList.toggle('hidden', state !== 'error');
+            gamesEmpty.classList.toggle('hidden', state !== 'empty');
+            gameGrid.classList.toggle('hidden', state !== 'grid');
+            if (state !== 'grid') gamesMoreWrap.classList.add('hidden');
+            if (state === 'loading' || state === 'error') {
+                $('gameResultsLine').textContent = '';
+                $('gameCountBadge').classList.add('hidden');
+            }
+        }
+
+        async function fetchGameSource(src) {
+            const branch = src.branch || 'main';
+            const treeUrl = src.api || src.treeUrl || `https://api.github.com/repos/${src.owner}/${src.repository}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
+            let paths = null;
+            try {
+                const res = await timedFetch(treeUrl);
+                if (!res.ok) throw new Error('github ' + res.status);
+                const d = await res.json();
+                paths = (d.tree || []).filter(i => i.type === 'blob').map(i => i.path);
+            } catch (_) {
+                const res = await timedFetch(`https://data.jsdelivr.com/v1/packages/gh/${src.owner}/${src.repository}@${encodeURIComponent(branch)}?structure=flat`);
+                if (!res.ok) throw new Error('source failed');
+                const d = await res.json();
+                paths = (d.files || []).map(f => f.name.replace(/^\//, ''));
+            }
+            const sourceName = src.name || src.id;
+            return paths
+                .filter(p => matchesGameFilter(src, p))
+                .map(p => ({
+                    id: `${src.id}:${p}`,
+                    name: cleanGameName(p),
+                    path: p,
+                    sourceId: src.id,
+                    sourceName,
+                    url: gameRawUrl(src, p)
+                }));
+        }
+
+        function rawBase(src) {
+            const t = src.rawUrl || `https://raw.githubusercontent.com/${src.owner}/${src.repository}/${src.branch || 'main'}/{path}`;
+            return t.replace(/\/?\{path\}\/?$/, '');
+        }
+
+        async function fetchGameMeta(src, htmlBase, coverBase) {
+            const res = await timedFetch(src.api);
+            if (!res.ok) throw new Error('metadata ' + res.status);
+            const data = await res.json();
+            const arr = Array.isArray(data) ? data
+                : (Array.isArray(data.games) ? data.games
+                    : (Object.values(data || {}).find(Array.isArray) || []));
+            const f = src.fields || {};
+            const urlKey = f.url || 'url', titleKey = f.title || 'name', coverKey = f.cover || 'cover';
+            const map = new Map();
+            for (const item of arr) {
+                if (!item || typeof item !== 'object') continue;
+                const url = item[urlKey];
+                if (typeof url !== 'string') continue;
+                let path = null;
+                if (url.startsWith('{HTML_URL}/')) path = url.slice('{HTML_URL}/'.length);
+                else if (htmlBase && url.startsWith(htmlBase + '/')) path = url.slice(htmlBase.length + 1);
+                if (!path) continue;
+                try { path = decodeURIComponent(path.replace(/^\/+/, '')); } catch (_) { path = path.replace(/^\/+/, ''); }
+                const title = typeof item[titleKey] === 'string' ? item[titleKey].trim() : '';
+                const coverRef = typeof item[coverKey] === 'string' ? item[coverKey].trim() : '';
+                let cover = null;
+                if (coverRef) {
+                    if (/^https?:\/\//i.test(coverRef)) cover = coverRef;
+                    else if (coverRef.startsWith('{COVER_URL}')) cover = coverBase + '/' + coverRef.slice('{COVER_URL}'.length).replace(/^\/+/, '');
+                    else if (coverRef.startsWith('{')) cover = null;
+                    else cover = coverBase + '/' + coverRef.replace(/^\/+/, '');
+                }
+                map.set(path, { title: title || null, cover });
+            }
+            return map;
+        }
+
+        async function fetchGames() {
+            if (gamesLoading) return;
+            gamesLoading = true;
+            showGamesState('loading');
+            try {
+                let srcRes = await timedFetch(GAMES_JSON_URL);
+                if (!srcRes.ok) {
+                    srcRes = await timedFetch('https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/user%20files/games/gamesources.json');
+                }
+                if (!srcRes.ok) throw new Error('Couldn’t load gamesources.json');
+                const data = await srcRes.json();
+                const repos = Array.isArray(data.repositories) ? data.repositories : [];
+                const sources = repos.filter(r => (r.type || 'games') === 'games');
+                const metaSources = repos.filter(r => r.type === 'metadata');
+                const imageSources = repos.filter(r => r.type === 'images');
+                const coverBase = imageSources.length ? rawBase(imageSources[0]) : 'https://raw.githubusercontent.com/gn-math/covers/main';
+                gameSources = sources;
+                if (!sources.length) throw new Error('No game sources found');
+
+                const metaJobs = metaSources.map(ms => {
+                    const ownerSrc = sources.find(s => s.owner === ms.owner && s.repository !== ms.repository)
+                        || sources.find(s => s.owner === ms.owner);
+                    return { src: ms, targetId: ownerSrc ? ownerSrc.id : null, htmlBase: ownerSrc ? rawBase(ownerSrc) : null };
+                });
+
+                const results = await Promise.allSettled([
+                    ...sources.map(src => fetchGameSource(src)),
+                    ...metaJobs.map(job => fetchGameMeta(job.src, job.htmlBase, coverBase))
+                ]);
+                const gameResults = results.slice(0, sources.length);
+                const metaResults = results.slice(sources.length);
+                const metaBySource = new Map();
+                metaResults.forEach((r, i) => {
+                    if (r.status === 'fulfilled' && metaJobs[i].targetId) metaBySource.set(metaJobs[i].targetId, r.value);
+                });
+
+                const found = [];
+                let failed = 0;
+                gameResults.forEach((r, i) => {
+                    if (r.status === 'rejected') { failed++; return; }
+                    const meta = metaBySource.get(sources[i].id);
+                    for (const g of r.value) {
+                        const m = meta && meta.get(g.path);
+                        if (m) {
+                            if (m.title) g.name = m.title;
+                            if (m.cover) g.cover = m.cover;
+                        }
+                        found.push(g);
+                    }
+                });
+                if (!found.length && failed) throw new Error('GitHub didn’t respond. Check your connection, then try again.');
+
+                found.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                games = found;
+                gamesLoaded = true;
+                $('gameCount').textContent = games.length;
+                $('gameCountBadge').classList.toggle('hidden', games.length === 0);
+                if (failed) showToast(`${failed} game source${failed > 1 ? 's' : ''} couldn’t load`, 'error');
+                buildGameChips();
+                applyGameFilters();
+            } catch (err) {
+                games = [];
+                $('gamesErrorMsg').textContent = err.message || 'Check your connection, then try again.';
+                showGamesState('error');
+            }
+            gamesLoading = false;
+        }
+
+        function buildGameChips() {
+            const counts = {};
+            games.forEach(g => { counts[g.sourceId] = (counts[g.sourceId] || 0) + 1; });
+            const ids = Object.keys(counts);
+            if (ids.length < 2) {
+                gameChips.classList.add('hidden');
+                gameChips.innerHTML = '';
+                activeGameSource = 'all';
+                return;
+            }
+            if (activeGameSource !== 'all' && !counts[activeGameSource]) activeGameSource = 'all';
+            const nameOf = id => (gameSources.find(s => s.id === id) || {}).name || id;
+            const make = (key, label, n) =>
+                `<button class="chip" type="button" data-game-source="${esc(key)}" aria-pressed="${activeGameSource === key}">${esc(label)}<small>${n}</small></button>`;
+            gameChips.innerHTML = make('all', 'All', games.length) +
+                ids.map(id => make(id, nameOf(id), counts[id])).join('');
+            gameChips.classList.remove('hidden');
+        }
+
+        function applyGameFilters() {
+            const q = gameSearch.value.toLowerCase().trim();
+            filteredGames = games.filter(g => {
+                const inSource = activeGameSource === 'all' || g.sourceId === activeGameSource;
+                const inQuery = !q || g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q);
+                return inSource && inQuery;
+            });
+            gameLimit = GAME_PAGE;
+            renderGames();
+        }
+
+        function renderGames() {
+            if (!filteredGames.length) {
+                const q = gameSearch.value.trim();
+                $('gamesEmptyMsg').textContent = q
+                    ? `Nothing matches “${q}”. Try a shorter name or clear the filters.`
+                    : 'No games found in the configured sources.';
+                $('gameResultsLine').textContent = '';
+                showGamesState('empty');
+                return;
+            }
+            showGamesState('grid');
+            const shown = filteredGames.slice(0, gameLimit);
+            $('gameResultsLine').innerHTML = `Showing <b>${shown.length}</b> of <b>${filteredGames.length}</b> games`;
+            gameGrid.innerHTML = shown.map(g => `
+                <article class="card game-card">
+                    <div class="game-art">
+                        <span class="tag">${esc(g.sourceName)}</span>
+                        <i class="fa-solid fa-gamepad" aria-hidden="true"></i>
+                        ${g.cover ? `<img class="game-cover" src="${esc(g.cover)}" alt="" loading="lazy">` : ''}
+                    </div>
+                    <div class="card-body">
+                        <h3 class="card-name" title="${esc(g.name)}">${esc(g.name)}</h3>
+                        <p class="card-path" title="${esc(g.path)}">${esc(g.path)}</p>
+                    </div>
+                    <div class="card-actions">
+                        <a class="btn btn-primary" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer" data-play-game="${esc(g.url)}" data-game-id="${esc(g.id)}" data-game-name="${esc(g.name)}">
+                            <i class="fa-solid fa-play"></i> Play
+                        </a>
+                        <button class="btn btn-icon" type="button" data-copy-game="${esc(g.url)}" title="Copy link" aria-label="Copy link to ${esc(g.name)}">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+            const more = filteredGames.length - gameLimit;
+            gamesMoreWrap.classList.toggle('hidden', more <= 0);
+            if (more > 0) gamesMoreBtn.textContent = `Show more (${more} left)`;
+        }
+
+        gameSearch.addEventListener('input', applyGameFilters);
+        gameChips.addEventListener('click', (e) => {
+            const chip = e.target.closest('[data-game-source]');
+            if (!chip) return;
+            activeGameSource = chip.dataset.gameSource;
+            gameChips.querySelectorAll('.chip').forEach(c =>
+                c.setAttribute('aria-pressed', String(c.dataset.gameSource === activeGameSource)));
+            applyGameFilters();
+        });
+        gameGrid.addEventListener('click', (e) => {
+            const play = e.target.closest('[data-play-game]');
+            if (play) {
+                e.preventDefault();
+                openGame({ url: play.dataset.playGame, id: play.dataset.gameId, name: play.dataset.gameName });
+                return;
+            }
+            const btn = e.target.closest('[data-copy-game]');
+            if (btn) copyLink(btn.dataset.copyGame);
+        });
+        gameGrid.addEventListener('error', (e) => {
+            if (e.target && e.target.matches && e.target.matches('img.game-cover')) e.target.remove();
+        }, true);
+        gamesMoreBtn.addEventListener('click', () => {
+            gameLimit += GAME_PAGE;
+            renderGames();
+        });
+        $('gamesRefreshBtn').addEventListener('click', fetchGames);
+        $('gamesRetryBtn').addEventListener('click', fetchGames);
+        $('gamesClearBtn').addEventListener('click', () => {
+            gameSearch.value = '';
+            activeGameSource = 'all';
+            buildGameChips();
+            applyGameFilters();
+            gameSearch.focus();
+        });
 
         window.addEventListener('load', fetchRepoContents);
         const handleBeforeUnload = (event) => {
