@@ -582,12 +582,15 @@
         .dash-link:hover { background: #e9f4fd; border-color: #5c9bd1; }
         .dash-link:active { background: #d5eaf9; }
         .dash-link-url { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; line-height: 1.45; color: #1b3d5f; overflow-wrap: anywhere; }
-        .dash-link-open {
-            flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
-            font-size: 11px; font-weight: 600; white-space: nowrap; color: #06263f;
+        .dash-link.is-hidden { cursor: default; }
+        .dash-link.is-hidden .dash-link-url { user-select: none; -webkit-user-select: none; color: #8a9bad; letter-spacing: 2px; }
+        .dash-link-action {
+            flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; cursor: pointer;
+            font-size: 11px; font-weight: 600; white-space: nowrap; color: #06263f; text-decoration: none;
             background: linear-gradient(180deg, #e8f4fd 0%, #b8ddf7 50%, #a2d1f0 51%, #c5e6fb 100%);
             border: 1px solid #2f6f9f; border-radius: 3px; box-shadow: inset 0 1px 0 #fff;
         }
+        .dash-link-action:hover { filter: brightness(1.06); }
 
         /* ── Dialog (Aero window) ── */
         dialog {
@@ -955,7 +958,7 @@
                     <div id="dashLinksLoading" class="state">
                         <div class="state-icon"><i class="fa-solid fa-spinner fa-spin"></i></div>
                         <h3>Loading links…</h3>
-                        <p>Getting links.txt from GitHub.</p>
+                        <p>Getting ils-links.txt from GitHub.</p>
                     </div>
                     <div id="dashLinksError" class="state error hidden">
                         <div class="state-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
@@ -1982,8 +1985,8 @@
         });
 
         // Dashboard
-        const DASH_LINKS_URL = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/links.txt';
-        const DASH_LINKS_URL_LOCAL = encodeURI('assets/links.txt');
+        const DASH_LINKS_URL = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/ils-links.txt';
+        const DASH_LINKS_URL_LOCAL = encodeURI('assets/ils-links.txt');
         const DASH_LINKS_PAGE = 60;
         const dashViewBtns = Array.from(document.querySelectorAll('[data-dash-view]'));
         const dashLinkList = $('dashLinkList');
@@ -2010,11 +2013,12 @@
         function renderDashLinks(reset) {
             if (reset) { dashLinkList.innerHTML = ''; dashShown = 0; }
             const next = dashLinks.slice(dashShown, dashShown + DASH_LINKS_PAGE);
-            dashLinkList.insertAdjacentHTML('beforeend', next.map((url) => `
-                <a class="dash-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
-                    <span class="dash-link-url">${esc(url)}</span>
-                    <span class="dash-link-open"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open</span>
-                </a>`).join(''));
+            const start = dashShown;
+            dashLinkList.insertAdjacentHTML('beforeend', next.map((url, i) => `
+                <div class="dash-link is-hidden" data-index="${start + i}">
+                    <span class="dash-link-url">••••••••••••••••••••</span>
+                    <button class="dash-link-action" type="button" data-dash-action="reveal"><i class="fa-solid fa-eye" aria-hidden="true"></i> Reveal</button>
+                </div>`).join(''));
             dashShown += next.length;
             dashLinksLine.textContent = `Showing ${dashShown} of ${dashLinks.length} link${dashLinks.length === 1 ? '' : 's'}`;
             dashLinksMoreWrap.classList.toggle('hidden', dashShown >= dashLinks.length);
@@ -2050,6 +2054,22 @@
             dashLinksWrap.classList.remove('hidden');
             renderDashLinks(true);
         }
+        dashLinkList.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-dash-action]');
+            if (!btn) return;
+            const row = btn.closest('.dash-link');
+            if (!row) return;
+            const url = dashLinks[Number(row.dataset.index)];
+            if (!url) return;
+            if (btn.dataset.dashAction === 'reveal') {
+                row.classList.remove('is-hidden');
+                row.innerHTML = `<span class="dash-link-url">${esc(url)}</span>
+                    <button class="dash-link-action" type="button" data-dash-action="copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy</button>
+                    <a class="dash-link-action" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open</a>`;
+            } else if (btn.dataset.dashAction === 'copy') {
+                copyLink(url);
+            }
+        });
         dashLinksMoreBtn.addEventListener('click', () => renderDashLinks(false));
         $('dashLinksRetry').addEventListener('click', fetchDashLinks);
 
