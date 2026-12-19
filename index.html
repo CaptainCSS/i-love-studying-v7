@@ -232,6 +232,14 @@
             letter-spacing: -0.045em;
         }
         .home-body h1 span { color: var(--accent); }
+        .home-sub {
+            margin: 16px 0 0; font-size: 15px; font-weight: 600; color: var(--muted);
+        }
+        .home-sub a {
+            color: var(--accent); font-weight: 800;
+            text-decoration: underline; text-underline-offset: 3px;
+        }
+        .home-sub a:hover { color: var(--accent-hi); }
         .home-rule {
             width: 76px; height: 6px; margin: 22px auto 32px;
             background: var(--accent); border: 2px solid var(--ink);
@@ -290,6 +298,36 @@
         body.game-fs .panel-game .game-frame-state { min-height: 100vh; height: 100vh; }
         #gameFsExit { position: fixed; top: 10px; right: 10px; z-index: 300; opacity: .72; }
         #gameFsExit:hover { opacity: 1; }
+
+        /* ── Proxy tab ── */
+        .panel-proxy { background: var(--bg); }
+        .proxy-bar {
+            background: color-mix(in srgb, var(--paper) 92%, transparent);
+            border-bottom: 2px solid var(--ink);
+        }
+        .proxy-form { display: flex; align-items: center; gap: 8px; padding: 12px 0; flex-wrap: wrap; }
+        .proxy-url {
+            flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-width: 0;
+            height: 44px; padding: 0 12px; background: var(--paper);
+            border: 2px solid var(--ink); border-radius: var(--radius-sm);
+            box-shadow: 2.5px 2.5px 0 var(--ink);
+        }
+        .proxy-url i { color: var(--muted); }
+        .proxy-url input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-weight: 600; }
+        .proxy-pick {
+            display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px;
+            background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius-sm);
+            box-shadow: 2.5px 2.5px 0 var(--ink); max-width: 100%;
+        }
+        .proxy-pick i { color: var(--muted); }
+        .proxy-pick select { border: 0; background: transparent; font-weight: 700; outline: none; cursor: pointer; max-width: 230px; }
+        .proxy-stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+        .proxy-frame {
+            flex: 1; display: block; width: 100%; border: 0;
+            min-height: calc(100vh - 188px); background: var(--paper);
+        }
+        .proxy-stage .game-frame-state { min-height: calc(100vh - 188px); }
+        .proxy-stage .game-frame-state .state { max-width: 520px; width: 100%; }
         .games-more .btn { height: 44px; padding: 0 22px; }
 
         .topbar {
@@ -733,6 +771,7 @@
                 </div>
                 <div class="home-body">
                     <h1>i love <span>studying</span></h1>
+                    <p class="home-sub">Join the community on <a href="https://discord.gg/ils" target="_blank" rel="noopener noreferrer">discord.gg/ils</a></p>
                     <div class="home-rule" aria-hidden="true"></div>
                     <div class="home-apps" id="homeApps"></div>
                 </div>
@@ -886,6 +925,43 @@
         </main>
     </section>
 
+    <section id="panel-proxy" class="panel panel-proxy hidden" role="tabpanel" aria-label="Proxy">
+        <div class="proxy-bar">
+            <div class="wrap">
+                <form id="proxyForm" class="proxy-form" novalidate>
+                    <div class="proxy-url">
+                        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                        <input id="proxyInput" type="text" inputmode="url" placeholder="Type a website, like wikipedia.org" aria-label="Website address" autocomplete="off" spellcheck="false">
+                    </div>
+                    <label class="proxy-pick" title="Choose which proxy to load through">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        <select id="proxySelect" aria-label="Proxy address"></select>
+                    </label>
+                    <button class="btn btn-primary" type="submit"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Go</button>
+                    <button class="btn btn-icon hidden" id="proxyReload" type="button" title="Reload" aria-label="Reload"><i class="fa-solid fa-rotate-right"></i></button>
+                    <a class="btn btn-icon hidden" id="proxyOpenNew" href="#" target="_blank" rel="noopener noreferrer" title="Open in new tab" aria-label="Open in new tab"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                </form>
+            </div>
+        </div>
+        <div class="proxy-stage">
+            <div id="proxyEmpty" class="game-frame-state">
+                <div class="state">
+                    <div class="state-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3>Open a website through a proxy</h3>
+                    <p id="proxyEmptyMsg">Type a website above. It loads inside this tab through the proxy you pick.</p>
+                </div>
+            </div>
+            <div id="proxyLoading" class="game-frame-state hidden">
+                <div class="state">
+                    <div class="state-icon"><i class="fa-solid fa-spinner fa-spin"></i></div>
+                    <h3>Loading the proxy…</h3>
+                    <p>Connecting through <span id="proxyLoadingName"></span>.</p>
+                </div>
+            </div>
+            <iframe id="proxyFrame" class="proxy-frame hidden" title="Proxy view" allow="fullscreen; autoplay; clipboard-read; clipboard-write; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </section>
+
     <dialog id="sourceDialog">
         <form id="sourceForm" novalidate>
             <h3>Change source</h3>
@@ -917,6 +993,28 @@
         let branch = 'main';
 
         const $ = (id) => document.getElementById(id);
+
+        /* ── Proxy settings: change the proxy address here ──
+         * ILS Prxy is a web proxy with a public API at studykit.win.
+         * Each entry is one choice in the Proxy tab's picker.
+         *   name: text shown in the picker.
+         *   url:  API fetch address (it gets ?url=<encoded website> added).
+         *   key:  your API key from https://studykit.win/api
+         *   api:  true means the page is fetched with the key and drawn here.
+         * You can also add a plain proxy page, like:
+         *   { name: 'My proxy', url: 'https://proxy.example/?url={url}' }
+         * "{url}" is replaced with the encoded website.
+         * "{site}" is replaced with scheme/host/path (no encoding).
+         */
+        const PROXY_ADDRESSES = [
+            {
+                name: 'ILS Prxy',
+                api: true,
+                url: 'https://studykit.win/api/v1/fetch',
+                key: 'pk_tgW3bPkWLs42VvfQ7_aGHnZwqe66IHy1Z25_fkR_khs'
+            }
+        ];
+
         const loadingState = $('loadingState');
         const errorState = $('errorState');
         const emptyState = $('emptyState');
@@ -1437,7 +1535,8 @@
         const APPS = {
             home: { title: 'Home', panel: 'panel-home', icon: 'fa-house', closable: false, onHome: false },
             files: { title: 'Files', panel: 'panel-files', icon: 'fa-folder-open', closable: true, onHome: true },
-            games: { title: 'Games', panel: 'panel-games', icon: 'fa-gamepad', closable: true, onHome: true }
+            games: { title: 'Games', panel: 'panel-games', icon: 'fa-gamepad', closable: true, onHome: true },
+            proxy: { title: 'Proxy', panel: 'panel-proxy', icon: 'fa-shield-halved', closable: true, onHome: true }
         };
         let openTabs = ['home'];
         let activeTab = 'home';
@@ -1557,6 +1656,250 @@
         homeApps.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-open-tab]');
             if (btn) activateTab(btn.dataset.openTab);
+        });
+
+        // Proxy
+        const proxyForm = $('proxyForm');
+        const proxyInput = $('proxyInput');
+        const proxySelect = $('proxySelect');
+        const proxyFrame = $('proxyFrame');
+        const proxyEmpty = $('proxyEmpty');
+        const proxyEmptyMsg = $('proxyEmptyMsg');
+        const proxyLoading = $('proxyLoading');
+        const proxyLoadingName = $('proxyLoadingName');
+        const proxyReload = $('proxyReload');
+        const proxyOpenNew = $('proxyOpenNew');
+        let proxySeq = 0;
+
+        function fillProxies() {
+            proxySelect.innerHTML = PROXY_ADDRESSES.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
+            proxyHint();
+        }
+        function proxyHint() {
+            const p = PROXY_ADDRESSES[proxySelect.selectedIndex];
+            if (!p) { proxyEmptyMsg.textContent = 'No proxy is set up yet. Add one in PROXY_ADDRESSES in index.html.'; return; }
+            if (p.api || p.url.includes('{url}') || p.url.includes('{site}')) {
+                proxyEmptyMsg.textContent = `Type a website above. It loads inside this tab through ${p.name}.`;
+            } else {
+                proxyEmptyMsg.textContent = `${p.name} opens its own page with its own address bar. Type the website there.`;
+            }
+        }
+        function normalizeSiteUrl(value) {
+            let v = value.trim();
+            if (!v) return null;
+            if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v;
+            try {
+                const u = new URL(v);
+                if (!u.hostname || (!u.hostname.includes('.') && u.hostname !== 'localhost')) return null;
+                return u.href;
+            } catch (_) { return null; }
+        }
+        function showProxyState(state) {
+            proxyEmpty.classList.toggle('hidden', state !== 'empty');
+            proxyLoading.classList.toggle('hidden', state !== 'loading');
+            proxyFrame.classList.toggle('hidden', state !== 'frame');
+            proxyReload.classList.toggle('hidden', state !== 'frame');
+            proxyOpenNew.classList.toggle('hidden', state !== 'frame');
+        }
+        /* The page from the API is drawn inside a sandboxed frame.
+         * This little script makes links and forms go back through the API.
+         * Without it, links would leave the proxy and open the real site. */
+        const PROXY_FRAME_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals allow-downloads';
+        const PROXY_FRAME_HOOK =
+            '<scr' + 'ipt>(function(){' +
+            'function send(m){try{parent.postMessage(m,"*");}catch(e){}}' +
+            'document.addEventListener("click",function(e){' +
+            'var el=e.target;var a=el&&el.closest?el.closest("a[href]"):null;if(!a)return;' +
+            'var raw=a.getAttribute("href");if(!raw||raw.charAt(0)==="#")return;' +
+            'if(/^(javascript|mailto|tel|data|blob):/i.test(raw))return;' +
+            'var u;try{u=new URL(raw,document.baseURI);}catch(err){return;}' +
+            'if(u.protocol!=="http:"&&u.protocol!=="https:")return;' +
+            'e.preventDefault();send({pkProxy:"nav",url:u.href});' +
+            '},true);' +
+            'document.addEventListener("submit",function(e){' +
+            'var f=e.target;if(!f||f.tagName!=="FORM")return;' +
+            'var action=f.getAttribute("action")||document.baseURI;' +
+            'var u;try{u=new URL(action,document.baseURI);}catch(err){return;}' +
+            'if(u.protocol!=="http:"&&u.protocol!=="https:")return;' +
+            'e.preventDefault();' +
+            'var method=(f.getAttribute("method")||"get").toUpperCase();' +
+            'var parts=[];try{new FormData(f).forEach(function(v,k){if(typeof v==="string")parts.push(encodeURIComponent(k)+"="+encodeURIComponent(v));});}catch(err){}' +
+            'var body=parts.join("&");' +
+            'if(method==="GET"){u.search=(u.search?u.search+"&":"?")+body;send({pkProxy:"nav",url:u.href});}' +
+            'else{send({pkProxy:"nav",url:u.href,method:method,body:body});}' +
+            '},true);' +
+            '})();</scr' + 'ipt>';
+        function buildProxiedDoc(html, baseHref) {
+            let doc = String(html).replace(/<meta[^>]+http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, '');
+            const headBits = `<base href="${esc(baseHref)}">` + PROXY_FRAME_HOOK;
+            if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (m) => m + headBits);
+            if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (m) => m + '<head>' + headBits + '</head>');
+            return headBits + doc;
+        }
+        function showProxyFrameWhenReady(my) {
+            let settled = false;
+            const done = () => {
+                if (settled || my !== proxySeq) return;
+                settled = true;
+                proxyFrame.removeEventListener('load', done);
+                showProxyState('frame');
+            };
+            proxyFrame.addEventListener('load', done);
+            setTimeout(done, 15000);
+        }
+        async function loadProxyViaApi(target, proxy, nav) {
+            const my = ++proxySeq;
+            proxyLoadingName.textContent = proxy.name;
+            proxyInput.value = target;
+            proxyOpenNew.href = target;
+            proxyReload.dataset.target = target;
+            showProxyState('loading');
+            const method = (nav && nav.method) || 'GET';
+            const headers = { Authorization: 'Bearer ' + proxy.key };
+            const init = { method, headers };
+            if (method !== 'GET' && method !== 'HEAD' && nav && nav.body) {
+                headers['Content-Type'] = 'application/x-www-form-urlencoded';
+                init.body = nav.body;
+            }
+            try {
+                const res = await fetch(proxy.url + '?url=' + encodeURIComponent(target), init);
+                if (my !== proxySeq) return;
+                if (!res.ok) {
+                    let msg = 'ILS Prxy answered with error ' + res.status + '.';
+                    try {
+                        const j = await res.json();
+                        if (j && j.error && j.error.message) msg = j.error.message;
+                    } catch (_) {}
+                    throw new Error(msg);
+                }
+                const type = (res.headers.get('content-type') || '').toLowerCase();
+                const finalUrl = res.headers.get('x-pk-final-url') || target;
+                let html;
+                if (type.includes('html')) {
+                    html = buildProxiedDoc(await res.text(), finalUrl);
+                } else if (type.startsWith('text/') || type.includes('json')) {
+                    const text = await res.text();
+                    html = buildProxiedDoc('<!doctype html><meta charset="utf-8"><pre style="white-space:pre-wrap;word-break:break-word;font:14px/1.5 ui-monospace,monospace;padding:16px">' + esc(text) + '</pre>', finalUrl);
+                } else {
+                    throw new Error('This link is not a web page (' + (type || 'unknown file type') + ').');
+                }
+                if (my !== proxySeq) return;
+                proxyFrame.setAttribute('sandbox', PROXY_FRAME_SANDBOX);
+                proxyFrame.removeAttribute('src');
+                showProxyFrameWhenReady(my);
+                proxyFrame.srcdoc = html;
+            } catch (err) {
+                if (my !== proxySeq) return;
+                const reason = (err && err.message) || '';
+                // A 502 from the API has no CORS headers, so the browser says "Failed to fetch".
+                const msg = (err instanceof TypeError || /failed to fetch/i.test(reason))
+                    ? 'The site could not be reached, or the ILS Prxy is down.'
+                    : (reason || 'Check your internet connection.');
+                proxyEmptyMsg.textContent = 'Could not load this site. ' + msg;
+                showProxyState('empty');
+                showToast('ILS Prxy could not load that site', 'error');
+            }
+        }
+        window.addEventListener('message', (e) => {
+            const d = e.data;
+            if (!d || d.pkProxy !== 'nav' || !proxyFrame.contentWindow || e.source !== proxyFrame.contentWindow) return;
+            const proxy = PROXY_ADDRESSES[proxySelect.selectedIndex];
+            if (!proxy || !proxy.api) return;
+            const target = normalizeSiteUrl(typeof d.url === 'string' ? d.url : '');
+            if (!target) return;
+            loadProxyViaApi(target, proxy, {
+                method: typeof d.method === 'string' ? d.method : 'GET',
+                body: typeof d.body === 'string' ? d.body : ''
+            });
+        });
+        function loadProxy(target, index, nav) {
+            const proxy = PROXY_ADDRESSES[index];
+            if (!proxy || !proxy.url) return;
+            if (proxy.api) {
+                if (!target) return;
+                loadProxyViaApi(target, proxy, nav);
+                return;
+            }
+            let src;
+            if (proxy.url.includes('{site}') || proxy.url.includes('{url}')) {
+                if (!target) return;
+                if (proxy.url.includes('{site}')) {
+                    const u = new URL(target);
+                    const scheme = u.protocol.replace(/:$/, '');
+                    const site = scheme + '/' + u.host + u.pathname + u.search + u.hash;
+                    src = proxy.url.replace('{site}', () => site);
+                } else {
+                    src = proxy.url.replace('{url}', () => encodeURIComponent(target));
+                }
+            } else {
+                src = proxy.url;
+                if (target) {
+                    try {
+                        navigator.clipboard.writeText(target).then(
+                            () => showToast('Proxy page opened. Link copied — paste it in its bar.', 'info'),
+                            () => {}
+                        );
+                    } catch (_) {}
+                }
+            }
+            if (location.protocol === 'https:' && /^http:\/\//i.test(src) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(src)) {
+                proxyEmptyMsg.textContent = 'This page is HTTPS, so the browser blocks an HTTP proxy address. Use an https:// proxy address, or open index.html over http.';
+                showProxyState('empty');
+                return;
+            }
+            proxyOpenNew.href = src;
+            proxyReload.dataset.src = src;
+            proxyLoadingName.textContent = proxy.name;
+            showProxyState('loading');
+            const my = ++proxySeq;
+            let settled = false;
+            const done = () => {
+                if (settled || my !== proxySeq) return;
+                settled = true;
+                proxyFrame.removeEventListener('load', done);
+                showProxyState('frame');
+            };
+            proxyFrame.addEventListener('load', done);
+            proxyFrame.src = src;
+            setTimeout(done, 15000);
+        }
+        fillProxies();
+        proxySelect.addEventListener('change', proxyHint);
+        proxyForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const proxy = PROXY_ADDRESSES[proxySelect.selectedIndex];
+            if (!proxy) return;
+            const raw = proxyInput.value.trim();
+            let target = null;
+            if (raw) {
+                target = normalizeSiteUrl(raw);
+                if (!target) { showToast('Type a website like youtube.com', 'error'); proxyInput.focus(); return; }
+            }
+            if ((proxy.api || proxy.url.includes('{url}') || proxy.url.includes('{site}')) && !target) { showToast('Type a website first', 'error'); proxyInput.focus(); return; }
+            loadProxy(target, proxySelect.selectedIndex);
+        });
+        proxyReload.addEventListener('click', () => {
+            const cur = PROXY_ADDRESSES[proxySelect.selectedIndex];
+            if (cur && cur.api) {
+                const target = proxyReload.dataset.target;
+                if (target) loadProxyViaApi(target, cur);
+                return;
+            }
+            const src = proxyReload.dataset.src;
+            if (!src) return;
+            const proxy = PROXY_ADDRESSES[proxySelect.selectedIndex];
+            const my = ++proxySeq;
+            showProxyState('loading');
+            let settled = false;
+            const done = () => {
+                if (settled || my !== proxySeq) return;
+                settled = true;
+                proxyFrame.removeEventListener('load', done);
+                showProxyState('frame');
+            };
+            proxyFrame.addEventListener('load', done);
+            proxyFrame.src = src;
+            setTimeout(done, 15000);
         });
 
         let homeTabSeq = 0;
