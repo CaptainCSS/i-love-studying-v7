@@ -693,7 +693,7 @@
             </div>
             <div class="addressbar">
                 <i class="fa-brands fa-internet-explorer addr-icon" aria-hidden="true"></i>
-                <span class="address-url" id="addressUrl">https://ilovestudying.neocities.org/v7/</span>
+                <span class="address-url" id="addressUrl">discord.gg/ils</span>
                 <span class="zoom" aria-hidden="true">100%</span>
                 <button class="addr-refresh" type="button" tabindex="-1" title="Refresh" aria-label="Refresh" id="ieRefresh"><i class="fa-solid fa-rotate-right"></i></button>
             </div>
@@ -1633,11 +1633,7 @@
             if (fsBtn) fsBtn.classList.toggle('hidden', !inGame);
             const address = $('addressUrl');
             if (address) {
-                const base = 'https://ilovestudying.neocities.org/v7/';
-                const paths = { home: '', files: 'files', games: 'games', dashboard: 'dashboard', proxy: 'proxy' };
-                address.textContent = inGame
-                    ? base + 'games/' + activeApp.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.html'
-                    : base + (paths[activeTab] || '');
+                address.textContent = 'discord.gg/ils';
             }
             if (!inGame && document.body && document.body.classList.contains('game-fs')) exitGameFullscreen();
             if (activeTab === 'files') document.title = 'Files · i love studying';
