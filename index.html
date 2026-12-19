@@ -2081,8 +2081,8 @@
         renderHomeApps();
 
         // Games
-        const GAMES_JSON_URL = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/user%20files/games/gamesources.json';
-        const GAMES_JSON_URL_LOCAL = encodeURI('assets/user files/games/gamesources.json');
+        const GAMES_JSON_URL = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/user%20files/games/game_sources.json';
+        const GAMES_JSON_URL_LOCAL = encodeURI('assets/user files/games/game_sources.json');
         const GAME_PAGE = 60;
         const gameSearch = $('gameSearch');
         const gameGrid = $('gameGrid');
@@ -2094,18 +2094,6 @@
         const gamesMoreBtn = $('gamesMoreBtn');
         let games = [], filteredGames = [], gameSources = [];
         let activeGameSource = 'all', gamesLoaded = false, gamesLoading = false, gameLimit = GAME_PAGE;
-
-        function cleanGameName(path) {
-            let base = path.split('/').pop().replace(/\.html?$/i, '');
-            try { base = decodeURIComponent(base); } catch (_) {}
-            return base.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || base;
-        }
-
-        function gameRawUrl(src, path) {
-            const enc = path.split('/').map(encodeURIComponent).join('/');
-            if (src.rawUrl) return src.rawUrl.replace('{path}', enc);
-            return `https://raw.githubusercontent.com/${src.owner}/${src.repository}/${src.branch || 'main'}/${enc}`;
-        }
 
         function injectBase(html, baseHref) {
             if (/<base[\s>]/i.test(html)) return html;
@@ -2184,21 +2172,6 @@
             }
         }
 
-        function matchesGameFilter(src, path) {
-            const p = path.toLowerCase();
-            const dir = (src.directory || '').replace(/^\/+|\/+$/g, '').toLowerCase();
-            if (dir && !p.startsWith(dir + '/')) return false;
-            if (!/\.html?$/i.test(p)) return false;
-            const f = (src.fileFilter || '*').trim();
-            if (f && f !== '*') {
-                const rx = new RegExp('^' + f.split('*')
-                    .map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-                    .join('.*') + '$', 'i');
-                if (!rx.test(path.split('/').pop())) return false;
-            }
-            return true;
-        }
-
         function showGamesState(state) {
             gamesLoadingEl.classList.toggle('hidden', state !== 'loading');
             gamesError.classList.toggle('hidden', state !== 'error');
@@ -2211,70 +2184,54 @@
             }
         }
 
-        async function fetchGameSource(src) {
-            const branch = src.branch || 'main';
-            const treeUrl = src.api || src.treeUrl || `https://api.github.com/repos/${src.owner}/${src.repository}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
-            let paths = null;
+        async function fetchGamesJson(url, timeoutMs) {
+            const ctl = new AbortController();
+            const t = setTimeout(() => ctl.abort(), timeoutMs);
             try {
-                const res = await timedFetch(treeUrl);
-                if (!res.ok) throw new Error('github ' + res.status);
-                const d = await res.json();
-                paths = (d.tree || []).filter(i => i.type === 'blob').map(i => i.path);
-            } catch (_) {
-                const res = await timedFetch(`https://data.jsdelivr.com/v1/packages/gh/${src.owner}/${src.repository}@${encodeURIComponent(branch)}?structure=flat`);
-                if (!res.ok) throw new Error('source failed');
-                const d = await res.json();
-                paths = (d.files || []).map(f => f.name.replace(/^\//, ''));
+                const res = await fetch(url, { signal: ctl.signal });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return await res.json();
+            } finally {
+                clearTimeout(t);
             }
-            const sourceName = src.name || src.id;
-            return paths
-                .filter(p => matchesGameFilter(src, p))
-                .map(p => ({
-                    id: `${src.id}:${p}`,
-                    name: cleanGameName(p),
-                    path: p,
-                    sourceId: src.id,
-                    sourceName,
-                    url: gameRawUrl(src, p)
-                }));
         }
 
-        function rawBase(src) {
-            const t = src.rawUrl || `https://raw.githubusercontent.com/${src.owner}/${src.repository}/${src.branch || 'main'}/{path}`;
-            return t.replace(/\/?\{path\}\/?$/, '');
+        function shortGameUrl(url) {
+            return url.replace(/^https?:\/\//i, '');
         }
 
-        async function fetchGameMeta(src, htmlBase, coverBase) {
-            const res = await timedFetch(src.api);
-            if (!res.ok) throw new Error('metadata ' + res.status);
-            const data = await res.json();
-            const arr = Array.isArray(data) ? data
-                : (Array.isArray(data.games) ? data.games
-                    : (Object.values(data || {}).find(Array.isArray) || []));
-            const f = src.fields || {};
-            const urlKey = f.url || 'url', titleKey = f.title || 'name', coverKey = f.cover || 'cover';
-            const map = new Map();
-            for (const item of arr) {
-                if (!item || typeof item !== 'object') continue;
-                const url = item[urlKey];
-                if (typeof url !== 'string') continue;
-                let path = null;
-                if (url.startsWith('{HTML_URL}/')) path = url.slice('{HTML_URL}/'.length);
-                else if (htmlBase && url.startsWith(htmlBase + '/')) path = url.slice(htmlBase.length + 1);
-                if (!path) continue;
-                try { path = decodeURIComponent(path.replace(/^\/+/, '')); } catch (_) { path = path.replace(/^\/+/, ''); }
-                const title = typeof item[titleKey] === 'string' ? item[titleKey].trim() : '';
-                const coverRef = typeof item[coverKey] === 'string' ? item[coverKey].trim() : '';
-                let cover = null;
-                if (coverRef) {
-                    if (/^https?:\/\//i.test(coverRef)) cover = coverRef;
-                    else if (coverRef.startsWith('{COVER_URL}')) cover = coverBase + '/' + coverRef.slice('{COVER_URL}'.length).replace(/^\/+/, '');
-                    else if (coverRef.startsWith('{')) cover = null;
-                    else cover = coverBase + '/' + coverRef.replace(/^\/+/, '');
+        const isLinkUrl = v => typeof v === 'string' && /^https?:\/\//i.test(v);
+
+        function flattenGameSources(data) {
+            if (!Array.isArray(data)) throw new Error('game_sources.json has an unexpected format');
+            const found = [];
+            const sourceList = [];
+            data.forEach((src, si) => {
+                if (!src || typeof src !== 'object' || !Array.isArray(src.games)) return;
+                const sourceName = (typeof src.source === 'string' && src.source.trim()) || `Source ${si + 1}`;
+                const sourceId = 's' + si;
+                const libCover = src.libraryIconType === 'link' && isLinkUrl(src.libraryIcon) ? src.libraryIcon : null;
+                let count = 0;
+                for (const g of src.games) {
+                    if (!g || typeof g !== 'object') continue;
+                    if ((g.fileType || 'link') !== 'link') continue;
+                    if (!isLinkUrl(g.file)) continue;
+                    const title = (typeof g.title === 'string' && g.title.trim()) || shortGameUrl(g.file);
+                    const cover = g.iconType === 'link' && isLinkUrl(g.icon) ? g.icon : libCover;
+                    found.push({
+                        id: `${sourceId}:${count}`,
+                        name: title,
+                        path: shortGameUrl(g.file),
+                        sourceId,
+                        sourceName,
+                        url: g.file,
+                        cover
+                    });
+                    count++;
                 }
-                map.set(path, { title: title || null, cover });
-            }
-            return map;
+                if (count) sourceList.push({ id: sourceId, name: sourceName, count });
+            });
+            return { games: found, sources: sourceList };
         }
 
         async function fetchGames() {
@@ -2282,65 +2239,28 @@
             gamesLoading = true;
             showGamesState('loading');
             try {
-                let srcRes = null;
+                let data = null;
+                let onlineError = null;
                 try {
-                    const online = await timedFetch(GAMES_JSON_URL);
-                    if (online.ok) srcRes = online;
-                } catch (e) { /* offline or file:// - try local copy */ }
-                if (!srcRes) {
+                    data = await fetchGamesJson(GAMES_JSON_URL, 45000);
+                } catch (e) { onlineError = e; /* offline or blocked - try local copy */ }
+                if (!data) {
                     try {
-                        srcRes = await timedFetch(GAMES_JSON_URL_LOCAL);
+                        data = await fetchGamesJson(GAMES_JSON_URL_LOCAL, 45000);
                     } catch (e) { /* local copy not available */ }
                 }
-                if (!srcRes || !srcRes.ok) throw new Error('Couldn’t load gamesources.json');
-                const data = await srcRes.json();
-                const repos = Array.isArray(data.repositories) ? data.repositories : [];
-                const sources = repos.filter(r => (r.type || 'games') === 'games');
-                const metaSources = repos.filter(r => r.type === 'metadata');
-                const imageSources = repos.filter(r => r.type === 'images');
-                const coverBase = imageSources.length ? rawBase(imageSources[0]) : 'https://raw.githubusercontent.com/gn-math/covers/main';
-                gameSources = sources;
-                if (!sources.length) throw new Error('No game sources found');
+                if (!data) throw new Error(onlineError && onlineError.name !== 'AbortError'
+                    ? 'Couldn’t load game_sources.json. Check your connection, then try again.'
+                    : 'Loading game_sources.json took too long. Check your connection, then try again.');
 
-                const metaJobs = metaSources.map(ms => {
-                    const ownerSrc = sources.find(s => s.owner === ms.owner && s.repository !== ms.repository)
-                        || sources.find(s => s.owner === ms.owner);
-                    return { src: ms, targetId: ownerSrc ? ownerSrc.id : null, htmlBase: ownerSrc ? rawBase(ownerSrc) : null };
-                });
-
-                const results = await Promise.allSettled([
-                    ...sources.map(src => fetchGameSource(src)),
-                    ...metaJobs.map(job => fetchGameMeta(job.src, job.htmlBase, coverBase))
-                ]);
-                const gameResults = results.slice(0, sources.length);
-                const metaResults = results.slice(sources.length);
-                const metaBySource = new Map();
-                metaResults.forEach((r, i) => {
-                    if (r.status === 'fulfilled' && metaJobs[i].targetId) metaBySource.set(metaJobs[i].targetId, r.value);
-                });
-
-                const found = [];
-                let failed = 0;
-                gameResults.forEach((r, i) => {
-                    if (r.status === 'rejected') { failed++; return; }
-                    const meta = metaBySource.get(sources[i].id);
-                    for (const g of r.value) {
-                        const m = meta && meta.get(g.path);
-                        if (m) {
-                            if (m.title) g.name = m.title;
-                            if (m.cover) g.cover = m.cover;
-                        }
-                        found.push(g);
-                    }
-                });
-                if (!found.length && failed) throw new Error('GitHub didn’t respond. Check your connection, then try again.');
-
-                found.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-                games = found;
+                const flat = flattenGameSources(data);
+                if (!flat.games.length) throw new Error('No games found in game_sources.json');
+                flat.games.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                games = flat.games;
+                gameSources = flat.sources;
                 gamesLoaded = true;
                 $('gameCount').textContent = games.length;
                 $('gameCountBadge').classList.toggle('hidden', games.length === 0);
-                if (failed) showToast(`${failed} game source${failed > 1 ? 's' : ''} couldn’t load`, 'error');
                 buildGameChips();
                 applyGameFilters();
             } catch (err) {
@@ -2352,21 +2272,18 @@
         }
 
         function buildGameChips() {
-            const counts = {};
-            games.forEach(g => { counts[g.sourceId] = (counts[g.sourceId] || 0) + 1; });
-            const ids = Object.keys(counts);
-            if (ids.length < 2) {
+            const sources = gameSources.filter(s => s.count > 0);
+            if (sources.length < 2) {
                 gameChips.classList.add('hidden');
                 gameChips.innerHTML = '';
                 activeGameSource = 'all';
                 return;
             }
-            if (activeGameSource !== 'all' && !counts[activeGameSource]) activeGameSource = 'all';
-            const nameOf = id => (gameSources.find(s => s.id === id) || {}).name || id;
+            if (activeGameSource !== 'all' && !sources.some(s => s.id === activeGameSource)) activeGameSource = 'all';
             const make = (key, label, n) =>
                 `<button class="chip" type="button" data-game-source="${esc(key)}" aria-pressed="${activeGameSource === key}">${esc(label)}<small>${n}</small></button>`;
             gameChips.innerHTML = make('all', 'All', games.length) +
-                ids.map(id => make(id, nameOf(id), counts[id])).join('');
+                sources.map(s => make(s.id, s.name, s.count)).join('');
             gameChips.classList.remove('hidden');
         }
 
@@ -2374,7 +2291,7 @@
             const q = gameSearch.value.toLowerCase().trim();
             filteredGames = games.filter(g => {
                 const inSource = activeGameSource === 'all' || g.sourceId === activeGameSource;
-                const inQuery = !q || g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q);
+                const inQuery = !q || g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q) || g.sourceName.toLowerCase().includes(q);
                 return inSource && inQuery;
             });
             gameLimit = GAME_PAGE;
