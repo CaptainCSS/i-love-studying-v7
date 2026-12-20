@@ -127,9 +127,9 @@
             background:
                 radial-gradient(circle at 34% 22%, #ffffff 0%, #d9ecfb 20%, #86bce8 52%, #3f7db8 80%, #2a5e93 100%);
             box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 3px rgba(20,60,100,.25), 0 1px 2px rgba(0,0,0,.28);
-            text-shadow: 0 1px 1px rgba(0, 0, 0, .4); cursor: default;
+            text-shadow: 0 1px 1px rgba(0, 0, 0, .4); cursor: pointer;
         }
-        .nav-circle.fwd { opacity: .62; }
+        .nav-circle:disabled { opacity: .42; cursor: default; }
         .addressbar {
             flex: 1; display: flex; align-items: center; height: 26px; min-width: 0;
             padding: 0 1px 0 6px; background: #fff;
@@ -146,12 +146,6 @@
             flex: none; display: grid; place-items: center; width: 24px; height: 22px; padding: 0;
             border: 0; border-left: 1px solid #d5dde6; background: transparent; color: #2f79bf; font-size: 11px; cursor: default;
         }
-        .ie-search {
-            flex: none; display: flex; align-items: center; gap: 6px; width: 190px; height: 26px;
-            padding: 0 8px; background: #fff; border: 1px solid #7d9ab8; border-radius: 2px;
-            box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12); color: #8693a1; font-size: 12px; font-style: italic;
-        }
-        .ie-search i { color: #2f7bc0; font-size: 12px; }
 
         /* ── IE tab strip ── */
         .tabstrip {
@@ -469,7 +463,7 @@
 
         /* ── IE status bar ── */
         .ie-status {
-            flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
             height: 24px; padding: 0 10px; user-select: none;
             color: #1b4269; font-size: 11px;
             background: linear-gradient(180deg, #e6eff9 0%, #cddff1 100%);
@@ -642,9 +636,159 @@
         .toast .t-info { color: #1f5fa8; }
         .toast .t-err { color: #c0261a; }
 
-        @media (max-width: 860px) {
-            .ie-search { display: none; }
+        /* ── Dark mode ── */
+        html[data-theme="dark"] { color-scheme: dark; }
+        html[data-theme="dark"] body {
+            color: #dbe4ee;
+            background-color: #05070b;
+            background-image:
+                radial-gradient(ellipse 60% 45% at 18% 6%, rgba(60, 110, 170, .28) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 45% at 86% 90%, rgba(30, 80, 150, .28) 0%, transparent 70%),
+                linear-gradient(160deg, #101823 0%, #0a1018 40%, #05080d 100%);
         }
+        html[data-theme="dark"] ::selection { background: #2f6fbf; color: #fff; }
+        html[data-theme="dark"] ::-webkit-scrollbar-track { background: #151b22; border-left-color: #2a3440; }
+        html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #3a4450, #2a333d); border-color: #1b222a; box-shadow: none; }
+        html[data-theme="dark"] ::-webkit-scrollbar-corner { background: #151b22; }
+        html[data-theme="dark"] .ie-window {
+            background: #151b22; border-color: #000;
+            box-shadow: 0 0 0 1px rgba(120, 160, 210, .18), 0 10px 34px rgba(0, 0, 0, .7);
+        }
+        html[data-theme="dark"] .chrome { box-shadow: 0 2px 5px rgba(0, 0, 0, .6); }
+        html[data-theme="dark"] .titlebar {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 40%, rgba(0,0,0,.25) 50%, rgba(255,255,255,.06) 100%),
+                linear-gradient(180deg, #1f3a57 0%, #16293d 50%, #101d2c 100%);
+            border-bottom-color: #0a121b;
+        }
+        html[data-theme="dark"] .ie-nav { background: linear-gradient(180deg, #232c37 0%, #1a222b 100%); border-bottom-color: #0d1218; }
+        html[data-theme="dark"] .addressbar { background: #0e1319; border-color: #3a4857; }
+        html[data-theme="dark"] .address-url { color: #dfe8f1; }
+        html[data-theme="dark"] .zoom { color: #93a6ba; border-left-color: #2b3541; }
+        html[data-theme="dark"] .addr-refresh { border-left-color: #2b3541; color: #6fb2ee; }
+        html[data-theme="dark"] .tabstrip { background: linear-gradient(180deg, #1b232c 0%, #131a21 100%); border-bottom-color: #0d1218; }
+        html[data-theme="dark"] .tab { background: linear-gradient(180deg, #222b35 0%, #1a222b 100%); color: #b9c7d6; border-color: #3a4857; box-shadow: none; }
+        html[data-theme="dark"] .tab:hover { background: linear-gradient(180deg, #2a3542 0%, #202a35 100%); }
+        html[data-theme="dark"] .tab[aria-selected="true"] { background: #151b22; color: #fff; border-color: #4a5b6e; box-shadow: inset 0 2px 0 #4f9be0; }
+        html[data-theme="dark"] .tab i { color: #6fb2ee; }
+        html[data-theme="dark"] .tab-close { color: #9fb0c2; }
+        html[data-theme="dark"] .new-tab { color: #9fc3e6; }
+        html[data-theme="dark"] .new-tab:hover { background: #263340; border-color: #4a5f75; }
+        html[data-theme="dark"] .topbar { background: linear-gradient(180deg, #1c242d 0%, #151b22 100%); border-bottom-color: #0d1218; }
+        html[data-theme="dark"] .brand-name { color: #d7e3ef; }
+        html[data-theme="dark"] .brand-mark { background: #10161c; border-color: #3a4857; }
+        html[data-theme="dark"] .fav-btn { color: #c3d1e0; }
+        html[data-theme="dark"] .fav-btn i { color: #6fb2ee; }
+        html[data-theme="dark"] .fav-btn:hover { background: linear-gradient(180deg, #263340 0%, #1d2732 100%); border-color: #3f5468; }
+        html[data-theme="dark"] .fav-btn:active { background: #1b2632; border-color: #3f5468; }
+        html[data-theme="dark"] .panel,
+        html[data-theme="dark"] .panel-dashboard,
+        html[data-theme="dark"] .panel-proxy,
+        html[data-theme="dark"] .panel-files,
+        html[data-theme="dark"] .panel-games { background: #151b22; }
+        html[data-theme="dark"] .home { background: #151b22; }
+        html[data-theme="dark"] .home-body h1 { color: #e8f0f8; text-shadow: none; }
+        html[data-theme="dark"] .home-body h1 span { color: #63b3f5; }
+        html[data-theme="dark"] .home-sub { color: #9fb0c2; }
+        html[data-theme="dark"] .home-sub a,
+        html[data-theme="dark"] .dash-share a { color: #6fb2ee; }
+        html[data-theme="dark"] .home-rule { background: linear-gradient(90deg, transparent, #3a4857 50%, transparent); }
+        html[data-theme="dark"] .home-app { color: #c3d1e0; }
+        html[data-theme="dark"] .home-app:hover { background: linear-gradient(180deg, #222d39 0%, #1a232d 100%); border-color: #3f5468; }
+        html[data-theme="dark"] .home-app:active { background: linear-gradient(180deg, #1a2632 0%, #141d26 100%); }
+        html[data-theme="dark"] .hero { background: #1a222b; border-bottom-color: #0d1218; color: #dbe4ee; }
+        html[data-theme="dark"] .hero h1 { color: #e8f0f8; }
+        html[data-theme="dark"] .hero-sub { color: #93a6ba; }
+        html[data-theme="dark"] .stat { background: linear-gradient(180deg, #202a35 0%, #182029 100%); border-color: #3a4857; color: #c3d1e0; box-shadow: none; }
+        html[data-theme="dark"] .stat strong { color: #6fb2ee; }
+        html[data-theme="dark"] .stat span { color: #93a6ba; }
+        html[data-theme="dark"] .toolbar { background: linear-gradient(180deg, #1e2731 0%, #182029 100%); border-color: #3a4857; box-shadow: none; }
+        html[data-theme="dark"] .search > i { color: #6fb2ee; }
+        html[data-theme="dark"] .search input,
+        html[data-theme="dark"] .proxy-url,
+        html[data-theme="dark"] .proxy-pick,
+        html[data-theme="dark"] .field input { background: #0e1319; color: #dfe8f1; border-color: #3a4857; }
+        html[data-theme="dark"] .search input::placeholder { color: #7b8c9e; }
+        html[data-theme="dark"] .kbd { background: linear-gradient(180deg, #263340, #1c242d); border-color: #3a4857; color: #a9bccf; }
+        html[data-theme="dark"] .btn { color: #dbe4ee; background: linear-gradient(180deg, #2a3542 0%, #202a35 100%); border-color: #465a6e; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+        html[data-theme="dark"] .btn:hover { background: linear-gradient(180deg, #2f4860 0%, #24394d 100%); border-color: #5b8fbf; color: #fff; box-shadow: none; }
+        html[data-theme="dark"] .btn:active { background: linear-gradient(180deg, #1d2c3b, #16222e); }
+        html[data-theme="dark"] .btn-primary { background: linear-gradient(180deg, #2b5f91 0%, #1f4670 100%); border-color: #3f7fb8; color: #fff; box-shadow: none; }
+        html[data-theme="dark"] .btn-primary:hover { background: linear-gradient(180deg, #336ca3 0%, #245180 100%); color: #fff; }
+        html[data-theme="dark"] .btn-ghost { background: transparent; color: #9fb0c2; }
+        html[data-theme="dark"] .btn-ghost:hover { background: #232e3a; color: #fff; }
+        html[data-theme="dark"] .chip { background: linear-gradient(180deg, #262f39, #1c242d); border-color: #3a4857; color: #c3d1e0; box-shadow: none; }
+        html[data-theme="dark"] .chip:hover { background: linear-gradient(180deg, #2a3d50, #1e2c3a); border-color: #5b8fbf; }
+        html[data-theme="dark"] .chip[aria-pressed="true"],
+        html[data-theme="dark"] .toolbar .btn[aria-pressed="true"] { background: linear-gradient(180deg, #2b5f91, #1f4670); border-color: #3f7fb8; color: #fff; }
+        html[data-theme="dark"] .results-line { color: #93a6ba; }
+        html[data-theme="dark"] .results-line b { color: #d7e3ef; }
+        html[data-theme="dark"] .seg { background: #0e1319; border-color: #3a4857; }
+        html[data-theme="dark"] .seg button { background: linear-gradient(180deg, #25303c, #1b232c); color: #c3d1e0; }
+        html[data-theme="dark"] .seg button + button { border-left-color: #3a4857; }
+        html[data-theme="dark"] .seg button:hover { background: linear-gradient(180deg, #2a3d50, #1e2c3a); color: #fff; }
+        html[data-theme="dark"] .seg button[aria-pressed="true"] { background: linear-gradient(180deg, #2b5f91, #1f4670); color: #fff; }
+        html[data-theme="dark"] .card { background: linear-gradient(180deg, #1c242d 0%, #171e26 100%); border-color: #33404d; box-shadow: none; }
+        html[data-theme="dark"] .card:hover { background: linear-gradient(180deg, #202a34 0%, #1a232d 100%); border-color: #4f8cc4; }
+        html[data-theme="dark"] .card-name { color: #e2ebf4; }
+        html[data-theme="dark"] .card-path { color: #8c9db0; }
+        html[data-theme="dark"] .card-actions { border-top-color: #2c3743; }
+        html[data-theme="dark"] .dup-note { color: #7fb6e6; }
+        html[data-theme="dark"] .dup-flag { background: #1f3a55; border-color: #3f6f9f; color: #cfe4f7; }
+        html[data-theme="dark"] .tag { background: rgba(16, 22, 28, .92); color: #cfe0f0; border-color: #3a4857; }
+        html[data-theme="dark"] .tag.local,
+        html[data-theme="dark"] .card.game-card .tag { background: linear-gradient(180deg, #22405c, #1a3148); color: #d7e9fa; border-color: #3f6f9f; }
+        html[data-theme="dark"] .preview { border-color: #33404d; }
+        html[data-theme="dark"] .preview-note { color: #9fb0c2; }
+        html[data-theme="dark"] .skeleton { background: #1c242d; border-color: #33404d; }
+        html[data-theme="dark"] .sk { background: linear-gradient(90deg, #232d38 25%, #2b3744 50%, #232d38 75%); background-size: 200% 100%; }
+        html[data-theme="dark"] .state { background: #1b232c; border-color: #3a4857; }
+        html[data-theme="dark"] .state-icon { background: linear-gradient(180deg, #22303e, #182430); border-color: #3f5468; color: #6fb2ee; box-shadow: none; }
+        html[data-theme="dark"] .state.error .state-icon { background: linear-gradient(180deg, #3a2320, #2a1816); border-color: #8a4a40; color: #f08a7a; }
+        html[data-theme="dark"] .state h3 { color: #e2ebf4; }
+        html[data-theme="dark"] .state p { color: #9fb0c2; }
+        html[data-theme="dark"] footer { background: #10161c; color: #93a6ba; border-top-color: #0d1218; }
+        html[data-theme="dark"] footer code { background: #1c2630; border-color: #33404d; color: #cfe0f0; }
+        html[data-theme="dark"] .ie-status { background: linear-gradient(180deg, #1a222b 0%, #131a21 100%); border-top-color: #0d1218; color: #b9c7d6; box-shadow: none; }
+        html[data-theme="dark"] .ie-status i { color: #6fb2ee; }
+        html[data-theme="dark"] .game-art { background: radial-gradient(circle at 50% 40%, #22303e 0%, #151f29 100%); border-color: #33404d; }
+        html[data-theme="dark"] .game-art i { color: #6fb2ee; filter: none; }
+        html[data-theme="dark"] .game-frame-state { background: #151b22; }
+        html[data-theme="dark"] .proxy-bar { background: linear-gradient(180deg, #1e2731 0%, #182029 100%); border-bottom-color: #0d1218; }
+        html[data-theme="dark"] .proxy-frame { background: #151b22; }
+        html[data-theme="dark"] .proxy-pick select { color: #dfe8f1; }
+        html[data-theme="dark"] .dash-tabs { border-bottom-color: #3a4857; }
+        html[data-theme="dark"] .dash-tab { background: linear-gradient(180deg, #222b35, #1a222b); border-color: #3a4857; color: #b9c7d6; box-shadow: none; }
+        html[data-theme="dark"] .dash-tab:hover { background: linear-gradient(180deg, #2a3542, #202a35); }
+        html[data-theme="dark"] .dash-tab[aria-selected="true"] { background: #151b22; color: #fff; box-shadow: inset 0 2px 0 #4f9be0; }
+        html[data-theme="dark"] .dash-banner { background: linear-gradient(180deg, #1e2a36 0%, #182029 100%); border-color: #33404d; box-shadow: none; }
+        html[data-theme="dark"] .dash-banner h2 { color: #e8f0f8; }
+        html[data-theme="dark"] .dash-banner h2 span { color: #63b3f5; }
+        html[data-theme="dark"] .dash-count,
+        html[data-theme="dark"] .dash-share { color: #b9c7d6; }
+        html[data-theme="dark"] .dash-card,
+        html[data-theme="dark"] .dash-link { background: #1b232c; color: #dbe4ee; border-color: #33404d; box-shadow: none; }
+        html[data-theme="dark"] .dash-card:hover,
+        html[data-theme="dark"] .dash-link:hover { background: #232e3a; border-color: #4f8cc4; }
+        html[data-theme="dark"] .dash-card:active,
+        html[data-theme="dark"] .dash-link:active { background: #263340; }
+        html[data-theme="dark"] .dash-card-icon { background: linear-gradient(180deg, #22303e, #182430); border-color: #3f5468; color: #6fb2ee; box-shadow: none; }
+        html[data-theme="dark"] .dash-card-title { color: #e2ebf4; }
+        html[data-theme="dark"] .dash-card-sub,
+        html[data-theme="dark"] .dash-card-arrow { color: #93a6ba; }
+        html[data-theme="dark"] .dash-note { background: #1b232c; border-color: #33404d; border-left-color: #4a9be0; color: #b9c7d6; }
+        html[data-theme="dark"] .dash-foot { color: #8c9db0; }
+        html[data-theme="dark"] .dash-foot strong { color: #d7e3ef; }
+        html[data-theme="dark"] .dash-embed { background: #10161c; border-color: #33404d; box-shadow: none; }
+        html[data-theme="dark"] .dash-embed iframe { border-color: #33404d; background: #10161c; }
+        html[data-theme="dark"] .dash-links-bar { color: #93a6ba; }
+        html[data-theme="dark"] .dash-link-url { color: #cfe0f0; }
+        html[data-theme="dark"] .dash-link.is-hidden .dash-link-url { color: #6c7c8d; }
+        html[data-theme="dark"] .dash-link-action { background: linear-gradient(180deg, #2b5f91, #1f4670); border-color: #3f7fb8; color: #fff; box-shadow: none; }
+        html[data-theme="dark"] dialog { background: #1b232c; border-color: #33404d; color: #dbe4ee; }
+        html[data-theme="dark"] dialog::backdrop { background: rgba(0, 0, 0, .65); }
+        html[data-theme="dark"] .field { color: #c3d1e0; }
+
         @media (max-width: 700px) {
             .brand-name { display: none; }
             .fav-label, .fav-sep { display: none; }
@@ -690,19 +834,15 @@
             </div>
         </div>
         <div class="ie-nav" aria-label="Browser navigation">
-            <div class="nav-btns" aria-hidden="true">
-                <button class="nav-circle back" type="button" tabindex="-1" title="Back"><i class="fa-solid fa-arrow-left"></i></button>
-                <button class="nav-circle fwd" type="button" tabindex="-1" title="Forward"><i class="fa-solid fa-arrow-right"></i></button>
+            <div class="nav-btns">
+                <button class="nav-circle back" id="navBack" type="button" title="Back" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
+                <button class="nav-circle fwd" id="navFwd" type="button" title="Forward" aria-label="Forward"><i class="fa-solid fa-arrow-right"></i></button>
             </div>
             <div class="addressbar">
                 <i class="fa-brands fa-internet-explorer addr-icon" aria-hidden="true"></i>
-                <span class="address-url" id="addressUrl">discord.gg/ils</span>
+                <span class="address-url" id="addressUrl">ils://home</span>
                 <span class="zoom" aria-hidden="true">100%</span>
                 <button class="addr-refresh" type="button" tabindex="-1" title="Refresh" aria-label="Refresh" id="ieRefresh"><i class="fa-solid fa-rotate-right"></i></button>
-            </div>
-            <div class="ie-search" aria-hidden="true">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <span>Search the web</span>
             </div>
         </div>
     <div class="tabstrip" aria-label="Browser tabs">
@@ -717,9 +857,7 @@
                 </div>
                 <span class="brand-name">i love studying <span>v7</span></span>
             </div>
-            <nav class="fav-links" aria-label="Favorites">
-                <span class="fav-label"><i class="fa-solid fa-star" aria-hidden="true"></i> Favorites</span>
-                <span class="fav-sep" aria-hidden="true"></span>
+            <nav class="fav-links" aria-label="Bookmarks">
                 <button class="fav-btn" type="button" data-fav-tab="home"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</button>
                 <button class="fav-btn" type="button" data-fav-tab="files"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Files</button>
                 <button class="fav-btn" type="button" data-fav-tab="games"><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Games</button>
@@ -800,7 +938,7 @@
 
             <div class="results-bar">
                 <div id="resultsLine" class="results-line" aria-live="polite"></div>
-                <div class="seg" role="group" aria-label="Preview background">
+                <div class="seg" role="group" aria-label="Theme">
                     <button type="button" data-bg="dark" aria-pressed="true"><i class="fa-solid fa-moon"></i> Dark</button>
                     <button type="button" data-bg="light" aria-pressed="false"><i class="fa-solid fa-sun"></i> Light</button>
                 </div>
@@ -1043,8 +1181,7 @@
         </div>
     </section>
     <div class="ie-status" aria-hidden="true">
-        <span id="statusText">Done</span>
-        <span class="st-right"><span><i class="fa-solid fa-globe"></i>Internet | Protected Mode: Off</span><span>100%</span></span>
+        <span class="st-right"><span>discord.gg/ils</span></span>
     </div>
     </div><!-- /.ie-window -->
     </div><!-- /.desktop -->
@@ -1587,6 +1724,7 @@
         // Preview background
         function setPreviewBg(mode) {
             svgGrid.classList.toggle('bg-light', mode === 'light');
+            document.documentElement.setAttribute('data-theme', mode === 'dark' ? 'dark' : 'light');
             document.querySelectorAll('[data-bg]').forEach(b =>
                 b.setAttribute('aria-pressed', String(b.dataset.bg === mode)));
             try { localStorage.setItem('filePreviewBg', mode); } catch (_) {}
@@ -1612,6 +1750,15 @@
         let openTabs = ['home'];
         let activeTab = 'home';
         const tabList = $('tabList');
+
+        function tabAddress(id) {
+            const app = APPS[id];
+            if (!app) return 'ils://home';
+            if (!id.includes(':')) return 'ils://' + id;
+            if (app.icon === 'fa-house') return 'ils://home';
+            const slug = String(app.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            return 'ils://' + (slug || 'home');
+        }
 
         function renderTabs() {
             tabList.innerHTML = openTabs.map(id => {
@@ -1639,8 +1786,13 @@
             if (fsBtn) fsBtn.classList.toggle('hidden', !inGame);
             const address = $('addressUrl');
             if (address) {
-                address.textContent = 'discord.gg/ils';
+                address.textContent = tabAddress(activeTab);
             }
+            const tabIdx = openTabs.indexOf(activeTab);
+            const navBack = $('navBack');
+            const navFwd = $('navFwd');
+            if (navBack) navBack.disabled = tabIdx <= 0;
+            if (navFwd) navFwd.disabled = tabIdx < 0 || tabIdx >= openTabs.length - 1;
             if (!inGame && document.body && document.body.classList.contains('game-fs')) exitGameFullscreen();
             if (activeTab === 'files') document.title = 'Files · i love studying';
             else if (inGame) document.title = `${activeApp.title} · i love studying`;
@@ -1741,6 +1893,13 @@
             if (activeTab === 'files') fetchRepoContents();
             else if (activeTab === 'games') fetchGames();
         });
+        function navTab(step) {
+            const i = openTabs.indexOf(activeTab);
+            const next = openTabs[i + step];
+            if (next) activateTab(next);
+        }
+        $('navBack').addEventListener('click', () => navTab(-1));
+        $('navFwd').addEventListener('click', () => navTab(1));
 
         // Proxy
         const proxyForm = $('proxyForm');
