@@ -837,12 +837,11 @@
             <div class="nav-btns">
                 <button class="nav-circle back" id="navBack" type="button" title="Back" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
                 <button class="nav-circle fwd" id="navFwd" type="button" title="Forward" aria-label="Forward"><i class="fa-solid fa-arrow-right"></i></button>
+                <button class="nav-circle" id="ieRefresh" type="button" title="Refresh" aria-label="Refresh"><i class="fa-solid fa-rotate-right"></i></button>
             </div>
             <div class="addressbar">
                 <i class="fa-brands fa-internet-explorer addr-icon" aria-hidden="true"></i>
                 <span class="address-url" id="addressUrl">ils://home</span>
-                <span class="zoom" aria-hidden="true">100%</span>
-                <button class="addr-refresh" type="button" tabindex="-1" title="Refresh" aria-label="Refresh" id="ieRefresh"><i class="fa-solid fa-rotate-right"></i></button>
             </div>
         </div>
     <div class="tabstrip" aria-label="Browser tabs">
@@ -1157,7 +1156,6 @@
                         <select id="proxySelect" aria-label="Proxy address"></select>
                     </label>
                     <button class="btn btn-primary" type="submit"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Go</button>
-                    <button class="btn btn-icon hidden" id="proxyReload" type="button" title="Reload" aria-label="Reload"><i class="fa-solid fa-rotate-right"></i></button>
                     <a class="btn btn-icon hidden" id="proxyOpenNew" href="#" target="_blank" rel="noopener noreferrer" title="Open in new tab" aria-label="Open in new tab"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
                 </form>
             </div>
@@ -1788,11 +1786,7 @@
             if (address) {
                 address.textContent = tabAddress(activeTab);
             }
-            const tabIdx = openTabs.indexOf(activeTab);
-            const navBack = $('navBack');
-            const navFwd = $('navFwd');
-            if (navBack) navBack.disabled = tabIdx <= 0;
-            if (navFwd) navFwd.disabled = tabIdx < 0 || tabIdx >= openTabs.length - 1;
+            updateNavButtons();
             if (!inGame && document.body && document.body.classList.contains('game-fs')) exitGameFullscreen();
             if (activeTab === 'files') document.title = 'Files · i love studying';
             else if (inGame) document.title = `${activeApp.title} · i love studying`;
@@ -1892,8 +1886,32 @@
         $('ieRefresh').addEventListener('click', () => {
             if (activeTab === 'files') fetchRepoContents();
             else if (activeTab === 'games') fetchGames();
+            else if (activeTab === 'proxy') replayProxyHistory();
         });
+        function updateNavButtons() {
+            const navBack = $('navBack');
+            const navFwd = $('navFwd');
+            if (!navBack || !navFwd) return;
+            if (activeTab === 'proxy') {
+                navBack.disabled = proxyHistoryIndex <= 0;
+                navFwd.disabled = proxyHistoryIndex < 0 || proxyHistoryIndex >= proxyHistory.length - 1;
+                return;
+            }
+            const idx = openTabs.indexOf(activeTab);
+            navBack.disabled = idx <= 0;
+            navFwd.disabled = idx < 0 || idx >= openTabs.length - 1;
+        }
         function navTab(step) {
+            if (activeTab === 'proxy') {
+                if (step < 0 && proxyHistoryIndex > 0) {
+                    proxyHistoryIndex--;
+                    replayProxyHistory();
+                } else if (step > 0 && proxyHistoryIndex < proxyHistory.length - 1) {
+                    proxyHistoryIndex++;
+                    replayProxyHistory();
+                }
+                return;
+            }
             const i = openTabs.indexOf(activeTab);
             const next = openTabs[i + step];
             if (next) activateTab(next);
@@ -1910,9 +1928,24 @@
         const proxyEmptyMsg = $('proxyEmptyMsg');
         const proxyLoading = $('proxyLoading');
         const proxyLoadingName = $('proxyLoadingName');
-        const proxyReload = $('proxyReload');
         const proxyOpenNew = $('proxyOpenNew');
         let proxySeq = 0;
+        let proxyHistory = [];
+        let proxyHistoryIndex = -1;
+
+        function pushProxyHistory(entry) {
+            proxyHistory = proxyHistory.slice(0, proxyHistoryIndex + 1);
+            proxyHistory.push(entry);
+            proxyHistoryIndex = proxyHistory.length - 1;
+            updateNavButtons();
+        }
+        function replayProxyHistory() {
+            const entry = proxyHistory[proxyHistoryIndex];
+            if (!entry) return;
+            if (!PROXY_ADDRESSES[proxySelect.selectedIndex]) return;
+            updateNavButtons();
+            loadProxy(entry.url, proxySelect.selectedIndex, entry, false);
+        }
 
         function fillProxies() {
             proxySelect.innerHTML = PROXY_ADDRESSES.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
@@ -1941,7 +1974,6 @@
             proxyEmpty.classList.toggle('hidden', state !== 'empty');
             proxyLoading.classList.toggle('hidden', state !== 'loading');
             proxyFrame.classList.toggle('hidden', state !== 'frame');
-            proxyReload.classList.toggle('hidden', state !== 'frame');
             proxyOpenNew.classList.toggle('hidden', state !== 'frame');
         }
         /* The page from the API is drawn inside a sandboxed frame.
@@ -1990,12 +2022,12 @@
             proxyFrame.addEventListener('load', done);
             setTimeout(done, 15000);
         }
-        async function loadProxyViaApi(target, proxy, nav) {
+        async function loadProxyViaApi(target, proxy, nav, push = true) {
             const my = ++proxySeq;
+            if (push) pushProxyHistory({ url: target, method: (nav && nav.method) || 'GET', body: (nav && nav.body) || '' });
             proxyLoadingName.textContent = proxy.name;
             proxyInput.value = target;
             proxyOpenNew.href = target;
-            proxyReload.dataset.target = target;
             showProxyState('loading');
             const method = (nav && nav.method) || 'GET';
             const headers = { Authorization: 'Bearer ' + proxy.key };
@@ -2055,14 +2087,15 @@
                 body: typeof d.body === 'string' ? d.body : ''
             });
         });
-        function loadProxy(target, index, nav) {
+        function loadProxy(target, index, nav, push = true) {
             const proxy = PROXY_ADDRESSES[index];
             if (!proxy || !proxy.url) return;
             if (proxy.api) {
                 if (!target) return;
-                loadProxyViaApi(target, proxy, nav);
+                loadProxyViaApi(target, proxy, nav, push);
                 return;
             }
+            if (push) pushProxyHistory({ url: target || '', method: 'GET', body: '' });
             let src;
             if (proxy.url.includes('{site}') || proxy.url.includes('{url}')) {
                 if (!target) return;
@@ -2091,7 +2124,6 @@
                 return;
             }
             proxyOpenNew.href = src;
-            proxyReload.dataset.src = src;
             proxyLoadingName.textContent = proxy.name;
             showProxyState('loading');
             const my = ++proxySeq;
@@ -2121,30 +2153,6 @@
             if ((proxy.api || proxy.url.includes('{url}') || proxy.url.includes('{site}')) && !target) { showToast('Type a website first', 'error'); proxyInput.focus(); return; }
             loadProxy(target, proxySelect.selectedIndex);
         });
-        proxyReload.addEventListener('click', () => {
-            const cur = PROXY_ADDRESSES[proxySelect.selectedIndex];
-            if (cur && cur.api) {
-                const target = proxyReload.dataset.target;
-                if (target) loadProxyViaApi(target, cur);
-                return;
-            }
-            const src = proxyReload.dataset.src;
-            if (!src) return;
-            const proxy = PROXY_ADDRESSES[proxySelect.selectedIndex];
-            const my = ++proxySeq;
-            showProxyState('loading');
-            let settled = false;
-            const done = () => {
-                if (settled || my !== proxySeq) return;
-                settled = true;
-                proxyFrame.removeEventListener('load', done);
-                showProxyState('frame');
-            };
-            proxyFrame.addEventListener('load', done);
-            proxyFrame.src = src;
-            setTimeout(done, 15000);
-        });
-
         // Dashboard
         const DASH_LINKS_URL = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/ils-links.txt';
         const DASH_LINKS_URL_LOCAL = encodeURI('assets/ils-links.txt');
