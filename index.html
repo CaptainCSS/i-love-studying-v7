@@ -1003,6 +1003,9 @@
                     <button id="gameDupToggle" class="btn" type="button" aria-pressed="false" title="Show every copy of duplicate games">
                         <i class="fa-regular fa-clone" aria-hidden="true"></i> <span>Show duplicates</span>
                     </button>
+                    <button id="gameSlopToggle" class="btn" type="button" aria-pressed="true" title="Slop filter: on (extreme)">
+                        <i class="fa-solid fa-eye-slash" aria-hidden="true"></i> <span>Slop Games: Extreme</span>
+                    </button>
                     <button id="gamesRefreshBtn" class="btn btn-icon" title="Refresh games" aria-label="Refresh games">
                         <i class="fa-solid fa-rotate-right"></i>
                     </button>
@@ -1070,29 +1073,7 @@
                     <div class="dash-home">
                         <div class="dash-banner">
                             <h2>i love studying <span>v7</span> ┌(・。・)┘♪</h2>
-                            <p class="dash-count">||~~110,000,334 WORKING LINKS~~||</p>
-                            <p class="dash-share">SHARE THIS WITH EVERYONE!!!! (<a href="https://tinyurl.com/ilovestudyingv7" target="_blank" rel="noopener noreferrer">tinyurl.com/ilovestudyingv7</a>)</p>
                         </div>
-                        <div class="dash-cards">
-                            <a class="dash-card" href="https://drive.google.com/drive/folders/1uSpXcHtyLfIEkPC_Vdvn96GKqlKKdCt9?usp=sharing" target="_blank" rel="noopener noreferrer">
-                                <span class="dash-card-icon"><i class="fa-brands fa-google-drive" aria-hidden="true"></i></span>
-                                <span class="dash-card-text">
-                                    <span class="dash-card-title">110 MILLION LINKS! [katyisd only]</span>
-                                    <span class="dash-card-sub">Google Drive folder</span>
-                                </span>
-                                <i class="fa-solid fa-arrow-up-right-from-square dash-card-arrow" aria-hidden="true"></i>
-                            </a>
-                            <a class="dash-card" href="https://discord.gg/85z7g3YXJg" target="_blank" rel="noopener noreferrer">
-                                <span class="dash-card-icon"><i class="fa-brands fa-discord" aria-hidden="true"></i></span>
-                                <span class="dash-card-text">
-                                    <span class="dash-card-title">join my discord pls</span>
-                                    <span class="dash-card-sub">discord.gg/85z7g3YXJg</span>
-                                </span>
-                                <i class="fa-solid fa-arrow-up-right-from-square dash-card-arrow" aria-hidden="true"></i>
-                            </a>
-                        </div>
-                        <p class="dash-note">also its in beta rn so there might be errors or stuff i need to fix</p>
-                        <p class="dash-foot">©CaptainCSS 2026 -- <strong>FOR EDUCATIONAL PURPOSES ONLY</strong> -- unofficial collab with josh [ifykyk]</p>
                         <div id="JFWebsiteWidget-01a11d348298700082dc38f2dfb71ddeaa57"></div>
                     </div>
                 </div>
@@ -2266,8 +2247,35 @@
         const gamesMoreWrap = $('gamesMoreWrap');
         const gamesMoreBtn = $('gamesMoreBtn');
         const gameDupToggle = $('gameDupToggle');
+        const gameSlopToggle = $('gameSlopToggle');
         let games = [], uniqueGames = [], filteredGames = [], gameSources = [];
         let duplicatesHidden = 0, showDuplicates = false;
+        const SLOP_MODES = ['off', 'on', 'extreme'];
+        const SLOP_LABELS = { off: 'Hide Slop Games', on: 'Slop Games: On', extreme: 'Slop Games: Extreme' };
+        const SLOP_TITLES = { off: 'Slop filter: off', on: 'Slop filter: on (hide games without an icon)', extreme: 'Slop filter: on (extreme) (also hide games with only a filename as the title)' };
+        const DEFAULT_SLOP_MODE = 'extreme';
+        let slopMode = DEFAULT_SLOP_MODE;
+        const brokenCovers = new Set();
+        let coverRefreshTimer = 0;
+        function scheduleCoverRefresh() {
+            if (coverRefreshTimer) return;
+            coverRefreshTimer = setTimeout(() => {
+                coverRefreshTimer = 0;
+                buildGameChips();
+                applyGameFilters(true);
+            }, 200);
+        }
+        function isSlopGame(g) {
+            if (slopMode === 'off') return false;
+            if (!g.cover || brokenCovers.has(g.id)) return true;
+            if (slopMode === 'extreme' && !g.customTitle) return true;
+            return false;
+        }
+        function renderSlopToggle() {
+            gameSlopToggle.setAttribute('aria-pressed', String(slopMode !== 'off'));
+            gameSlopToggle.querySelector('span').textContent = SLOP_LABELS[slopMode];
+            gameSlopToggle.title = SLOP_TITLES[slopMode];
+        }
         let activeGameSource = 'all', gamesLoaded = false, gamesLoading = false, gameLimit = GAME_PAGE;
 
         function injectBase(html, baseHref) {
@@ -2384,6 +2392,20 @@
                 .trim();
         }
 
+        function fileStemNames(url) {
+            const out = [];
+            try {
+                const u = new URL(url);
+                const add = v => { const k = gameKey(v); if (k) out.push(k); };
+                const seg = u.pathname.split('/').filter(Boolean);
+                const last = seg[seg.length - 1] || '';
+                add(last);
+                if (/^index\.html?$/i.test(last) && seg.length > 1) add(seg[seg.length - 2]);
+                if (u.hash.length > 1) add(decodeURIComponent(u.hash.slice(1)));
+            } catch (e) { /* ignore bad URLs */ }
+            return out;
+        }
+
         function gameTitleScore(title) {
             const t = String(title || '').trim();
             if (!t) return 0;
@@ -2445,7 +2467,9 @@
                     if (!g || typeof g !== 'object') continue;
                     if ((g.fileType || 'link') !== 'link') continue;
                     if (!isLinkUrl(g.file)) continue;
-                    const title = (typeof g.title === 'string' && g.title.trim()) || shortGameUrl(g.file);
+                    const rawTitle = typeof g.title === 'string' ? g.title.trim() : '';
+                    const title = rawTitle || shortGameUrl(g.file);
+                    const customTitle = gameTitleScore(rawTitle) > 0 && !fileStemNames(g.file).includes(gameKey(rawTitle));
                     const ownCover = g.iconType === 'link' && isLinkUrl(g.icon) ? g.icon : null;
                     found.push({
                         id: `${sourceId}:${count}`,
@@ -2456,6 +2480,7 @@
                         sourceName,
                         url: g.file,
                         ownCover,
+                        customTitle,
                         cover: ownCover || libCover
                     });
                     count++;
@@ -2506,8 +2531,13 @@
             gamesLoading = false;
         }
 
-        function buildGameChips() {
+        function baseGameSet() {
             const base = showDuplicates ? games : uniqueGames;
+            return base.filter(g => !isSlopGame(g));
+        }
+
+        function buildGameChips() {
+            const base = baseGameSet();
             const counts = new Map();
             for (const g of base) counts.set(g.sourceId, (counts.get(g.sourceId) || 0) + 1);
             const sources = gameSources
@@ -2527,15 +2557,15 @@
             gameChips.classList.remove('hidden');
         }
 
-        function applyGameFilters() {
+        function applyGameFilters(keepLimit) {
             const q = gameSearch.value.toLowerCase().trim();
-            const base = showDuplicates ? games : uniqueGames;
+            const base = baseGameSet();
             filteredGames = base.filter(g => {
                 const inSource = activeGameSource === 'all' || g.sourceId === activeGameSource;
                 const inQuery = !q || g.name.toLowerCase().includes(q) || g.path.toLowerCase().includes(q) || g.sourceName.toLowerCase().includes(q);
                 return inSource && inQuery;
             });
-            gameLimit = GAME_PAGE;
+            if (keepLimit !== true) gameLimit = GAME_PAGE;
             renderGames();
         }
 
@@ -2544,7 +2574,7 @@
                 const q = gameSearch.value.trim();
                 $('gamesEmptyMsg').textContent = q
                     ? `Nothing matches “${q}”. Try a shorter name or clear the filters.`
-                    : 'No games found in the configured sources.';
+                    : (slopMode === 'extreme' ? 'No games were found after the slop filter.' : (slopMode === 'on' ? 'No games with icons were found.' : 'No games found in the configured sources.'));
                 $('gameResultsLine').textContent = '';
                 showGamesState('empty');
                 return;
@@ -2554,9 +2584,11 @@
             const dupNote = showDuplicates
                 ? ` · <span class="dup-note">duplicates shown</span>`
                 : (duplicatesHidden ? ` · <b>${duplicatesHidden}</b> duplicate copies hidden` : '');
-            $('gameResultsLine').innerHTML = `Showing <b>${shown.length}</b> of <b>${filteredGames.length}</b> games${dupNote}`;
+            const slopNote = slopMode === 'off' ? ''
+                : (slopMode === 'extreme' ? ` · <span class="dup-note">slop games hidden (extreme)</span>` : ` · <span class="dup-note">games without icons hidden</span>`);
+            $('gameResultsLine').innerHTML = `Showing <b>${shown.length}</b> of <b>${filteredGames.length}</b> games${dupNote}${slopNote}`;
             gameGrid.innerHTML = shown.map(g => `
-                <article class="card game-card">
+                <article class="card game-card" data-game-card="${esc(g.id)}">
                     <div class="game-art">
                         <span class="tag">${esc(g.sourceName)}</span>
                         <i class="fa-solid fa-gamepad" aria-hidden="true"></i>
@@ -2582,7 +2614,7 @@
             if (more > 0) gamesMoreBtn.textContent = `Show more (${more} left)`;
         }
 
-        gameSearch.addEventListener('input', applyGameFilters);
+        gameSearch.addEventListener('input', () => applyGameFilters());
         gameChips.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-game-source]');
             if (!chip) return;
@@ -2602,7 +2634,11 @@
             if (btn) copyLink(btn.dataset.copyGame);
         });
         gameGrid.addEventListener('error', (e) => {
-            if (e.target && e.target.matches && e.target.matches('img.game-cover')) e.target.remove();
+            if (!(e.target && e.target.matches && e.target.matches('img.game-cover'))) return;
+            const card = e.target.closest('[data-game-card]');
+            if (card && card.dataset.gameCard) brokenCovers.add(card.dataset.gameCard);
+            e.target.remove();
+            if (slopMode !== 'off') scheduleCoverRefresh();
         }, true);
         gameDupToggle.addEventListener('click', () => {
             showDuplicates = !showDuplicates;
@@ -2611,6 +2647,13 @@
             buildGameChips();
             applyGameFilters();
         });
+        gameSlopToggle.addEventListener('click', () => {
+            slopMode = SLOP_MODES[(SLOP_MODES.indexOf(slopMode) + 1) % SLOP_MODES.length];
+            renderSlopToggle();
+            buildGameChips();
+            applyGameFilters();
+        });
+        renderSlopToggle();
         gamesMoreBtn.addEventListener('click', () => {
             gameLimit += GAME_PAGE;
             renderGames();
@@ -2620,6 +2663,8 @@
         $('gamesClearBtn').addEventListener('click', () => {
             gameSearch.value = '';
             activeGameSource = 'all';
+            slopMode = DEFAULT_SLOP_MODE;
+            renderSlopToggle();
             buildGameChips();
             applyGameFilters();
             gameSearch.focus();
