@@ -1212,9 +1212,7 @@
         const PROXY_ADDRESSES = [
             {
                 name: 'ILS Prxy',
-                api: true,
-                url: 'https://studykit.win/api/v1/fetch',
-                key: 'pk_tgW3bPkWLs42VvfQ7_aGHnZwqe66IHy1Z25_fkR_khs'
+                url: 'https://studykit.win/p/{site}'
             }
         ];
 
@@ -2107,6 +2105,9 @@
             proxyOpenNew.href = src;
             proxyLoadingName.textContent = proxy.name;
             showProxyState('loading');
+            // /p/ proxy pages draw their own frame hooks, so drop the API frame settings.
+            proxyFrame.removeAttribute('srcdoc');
+            proxyFrame.removeAttribute('sandbox');
             const my = ++proxySeq;
             let settled = false;
             const done = () => {
@@ -2679,6 +2680,5 @@
     </script>
     <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/281886d5cf476691761e8d61569b4b77"></script>
     <div id="container-281886d5cf476691761e8d61569b4b77"></div>
-    <script data-cfasync="false" src="https://bauval.org/14/f4485333851c72a0f4d6d8cb3e39304b"></script>
 </body>
 </html>
