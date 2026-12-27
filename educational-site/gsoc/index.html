@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="refresh" content="0; url=../gsoc.html" />
+</head>
+</html>
+
+<script data-edu-back="1">
+(function () {
+  if (window.top === window) return;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === String.fromCharCode(96) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'edu-site-back' }, '*');
+    }
+  }, true);
+})();
+</script>

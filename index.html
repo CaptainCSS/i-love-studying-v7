@@ -645,6 +645,10 @@
         .toast .t-info { color: #1f5fa8; }
         .toast .t-err { color: #c0261a; }
 
+        /* ── Educational site switch (backtick key) ── */
+        .edu-overlay { position: fixed; inset: 0; z-index: 10000; background: #fff; }
+        .edu-frame { display: block; width: 100%; height: 100%; border: 0; }
+
         /* ── Dark mode ── */
         html[data-theme="dark"] { color-scheme: dark; }
         html[data-theme="dark"] body {
@@ -1203,6 +1207,10 @@
         <span id="toastMessage"></span>
     </div>
 
+    <div id="eduOverlay" class="edu-overlay hidden" aria-hidden="true">
+        <iframe id="eduFrame" class="edu-frame" title="NRNB educational site"></iframe>
+    </div>
+
     <script>
         let allFiles = [];
         let filteredFiles = [];
@@ -1644,6 +1652,11 @@
         downloadAllBtn.addEventListener('click', downloadAllVisible);
 
         document.addEventListener('keydown', (e) => {
+            if (isBacktick(e)) {
+                e.preventDefault();
+                setEduOpen(!eduOpen);
+                return;
+            }
             const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
             if (e.key === '/' && !typing) {
                 if (activeTab === 'files') { e.preventDefault(); searchInput.focus(); }
@@ -2827,6 +2840,53 @@
             buildGameChips();
             applyGameFilters();
             gameSearch.focus();
+        });
+
+        // Educational site switch: press ` to show the NRNB site, press ` again to come back.
+        const eduOverlay = $('eduOverlay');
+        const eduFrame = $('eduFrame');
+        let eduOpen = false;
+        const isBacktick = (e) => e.key === '`' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey;
+
+        function setEduOpen(open) {
+            if (open === eduOpen) return;
+            eduOpen = open;
+            if (open && !eduFrame.getAttribute('src')) {
+                eduFrame.src = 'educational-site/index.html';
+            }
+            eduOverlay.classList.toggle('hidden', !open);
+            eduOverlay.setAttribute('aria-hidden', String(!open));
+            if (open) {
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+                try { eduFrame.focus(); } catch (_) {}
+            } else {
+                try { eduFrame.blur(); } catch (_) {}
+                window.focus();
+            }
+        }
+
+        // Game and proxy frames are same-origin, so listen for ` inside them too.
+        const eduHookedDocs = new WeakSet();
+        function hookIframeKeys(frame) {
+            try {
+                const doc = frame.contentDocument;
+                if (!doc || eduHookedDocs.has(doc)) return;
+                eduHookedDocs.add(doc);
+                doc.addEventListener('keydown', (e) => {
+                    if (!isBacktick(e)) return;
+                    e.preventDefault();
+                    setEduOpen(!eduOpen);
+                }, true);
+            } catch (_) {}
+        }
+        document.addEventListener('load', (e) => {
+            if (e.target && e.target.tagName === 'IFRAME') hookIframeKeys(e.target);
+        }, true);
+        window.addEventListener('message', (e) => {
+            if (e.source !== eduFrame.contentWindow) return;
+            if (e.data && e.data.type === 'edu-site-back') setEduOpen(false);
         });
 
         window.addEventListener('load', fetchRepoContents);
