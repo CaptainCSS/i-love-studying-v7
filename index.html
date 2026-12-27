@@ -103,9 +103,11 @@
             background:
                 linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.08) 48%, rgba(0,0,0,.10) 50%, rgba(255,255,255,.18) 100%),
                 linear-gradient(180deg, #9dc4e8 0%, #6b9bc9 100%);
-            color: #fff; font-size: 8px; cursor: default;
+            color: #fff; font-size: 8px; cursor: pointer;
             text-shadow: 0 1px 1px rgba(0, 0, 0, .65);
         }
+        .wc:hover { filter: brightness(1.12); }
+        .wc.close:hover { filter: brightness(1.15); }
         .wc.close {
             width: 45px; border-left-color: rgba(95, 20, 15, .80);
             background:
@@ -827,10 +829,10 @@
                 <i class="fa-brands fa-internet-explorer ie-logo" aria-hidden="true"></i>
                 <span class="win-title">i love studying — Internet Explorer</span>
             </div>
-            <div class="win-controls" aria-hidden="true">
-                <button class="wc" type="button" tabindex="-1" title="Minimize"><i class="fa-solid fa-minus"></i></button>
-                <button class="wc" type="button" tabindex="-1" title="Maximize"><i class="fa-regular fa-square"></i></button>
-                <button class="wc close" type="button" tabindex="-1" title="Close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="win-controls">
+                <button class="wc" id="winMin" type="button" title="Minimize" aria-label="Minimize"><i class="fa-solid fa-minus"></i></button>
+                <button class="wc" id="winMax" type="button" title="Maximize" aria-label="Maximize"><i class="fa-regular fa-square"></i></button>
+                <button class="wc close" id="winClose" type="button" title="Close tab" aria-label="Close tab"><i class="fa-solid fa-xmark"></i></button>
             </div>
         </div>
         <div class="ie-nav" aria-label="Browser navigation">
@@ -1263,6 +1265,7 @@
             name: path.split('/').pop(),
             path,
             folder: folderOf(path),
+            type: path.toLowerCase().endsWith('.html') ? 'html' : 'svg',
             download_url: url
         });
 
@@ -1832,6 +1835,40 @@
             if (activeTab === id) activeTab = openTabs[Math.max(0, i - 1)];
             renderTabs();
         }
+
+        // Title bar buttons
+        function closeActiveTab() {
+            if (APPS[activeTab] && APPS[activeTab].closable) {
+                closeTab(activeTab);
+                return true;
+            }
+            return false;
+        }
+        $('winMin').addEventListener('click', () => {
+            if (!closeActiveTab()) showToast('The Home tab stays open', 'info');
+        });
+        function syncMaxIcon() {
+            const on = !!document.fullscreenElement;
+            $('winMax').innerHTML = `<i class="fa-regular ${on ? 'fa-clone' : 'fa-square'}"></i>`;
+            $('winMax').title = on ? 'Restore' : 'Maximize';
+            $('winMax').setAttribute('aria-label', $('winMax').title);
+        }
+        $('winMax').addEventListener('click', () => {
+            try {
+                if (document.fullscreenElement) document.exitFullscreen();
+                else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+            } catch (_) {}
+        });
+        document.addEventListener('fullscreenchange', syncMaxIcon);
+        $('winClose').addEventListener('click', () => {
+            skipUnloadPrompt = true;
+            if (closeActiveTab()) {
+                skipUnloadPrompt = false;
+                return;
+            }
+            try { window.close(); } catch (_) {}
+            skipUnloadPrompt = false;
+        });
 
         tabList.addEventListener('click', (e) => {
             const close = e.target.closest('[data-close]');
@@ -2672,7 +2709,9 @@
         });
 
         window.addEventListener('load', fetchRepoContents);
+        let skipUnloadPrompt = false;
         window.addEventListener('beforeunload', (event) => {
+            if (skipUnloadPrompt) return;
             event.preventDefault();
             event.returnValue = '';
             return '';
