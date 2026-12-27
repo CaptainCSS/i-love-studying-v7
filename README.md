@@ -41,18 +41,23 @@ If you are on a school network, check your rules before using the proxy or the a
 ## Screenshots
 
 ### Home
+
 ![Home screen](screenshots/home.png)
 
 ### Files
+
 ![Files page](screenshots/files.png)
 
 ### Games
+
 ![Games page](screenshots/games.png)
 
 ### Dashboard
+
 ![Dashboard](screenshots/dashboard.png)
 
 ### Proxy
+
 ![Proxy page](screenshots/proxy.png)
 
 ## Files
@@ -61,7 +66,7 @@ If you are on a school network, check your rules before using the proxy or the a
 - **assets/about-blanker NEO.html** - Load any link inside `about:blank`, which lets you bypass some filters.
 - **assets/user files/** - Proxy and game files, like about-blanker NEO, Cherri, Kite, Lucide, Lunar V2, Onyx, Refract, Rook, and StudyHub.
 - **index.html** - The main website.
-- ***And tons of other proxies!***
+- **_And tons of other proxies!_**
 
 ## Run it
 
@@ -71,11 +76,11 @@ Clone the repo and open `index.html` in your browser.
 git clone https://github.com/CaptainCSS/i-love-studying-v7.git
 ```
 
-Or just visit the hosted site: [tinyurl.com/ilovestudyingv7](https://tinyurl.com/ilovestudyingv7)
+Or just visit the hosted site: [i-love-studying.web.app](https://i-love-studying.web.app)
 
 ## Acknowledgements (biggest to smallest):
 
-**[@firemon303](https://discord.com/users/1171078180300394519)** - Providing the *entire* proxy backend and helping me out with a lot of stuff!  
+**[@firemon303](https://discord.com/users/1171078180300394519)** - Providing the _entire_ proxy backend and helping me out with a lot of stuff!  
 [@babygojo](https://discord.com/users/1557470551780630649) - While their work is no longer a part of the website, they helped us get started and were a big part of the community!
 
 freebuff my goat 🤫
