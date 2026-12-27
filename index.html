@@ -360,6 +360,9 @@
             border-color: #2e6b9d; color: #06243c; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
         }
         .chip small { font-family: var(--font-ui); font-size: 10px; opacity: .7; margin-left: 4px; }
+        .saved-chips { margin-top: 10px; }
+        .saved-chips .chip { display: inline-flex; align-items: center; gap: 4px; }
+        .saved-chips .chip small { margin-left: 0; }
 
         .results-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0 12px; }
         .results-line { margin: 0; min-height: 18px; color: #4b5f73; font-size: 12px; }
@@ -426,6 +429,10 @@
         .card-actions .btn { height: 27px; min-width: 0; padding: 0 9px; font-size: 11.5px; gap: 5px; box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.06); }
         .card-actions .btn-primary { flex: 1; }
         .card-actions .btn-icon { width: 27px; min-width: 27px; padding: 0; }
+        .card-actions .btn-star[aria-pressed="true"] {
+            color: #b26a00; border-color: #b8860b;
+            background: linear-gradient(180deg, #fff8e1 0%, #ffe9a8 100%);
+        }
         .grid.reveal .card { animation: rise .25s ease both; animation-delay: calc(var(--n) * 20ms); }
         @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
 
@@ -735,6 +742,10 @@
         html[data-theme="dark"] .card-name { color: #e2ebf4; }
         html[data-theme="dark"] .card-path { color: #8c9db0; }
         html[data-theme="dark"] .card-actions { border-top-color: #2c3743; }
+        html[data-theme="dark"] .card-actions .btn-star[aria-pressed="true"] {
+            color: #ffcc4d; border-color: #8a6d1f;
+            background: linear-gradient(180deg, #4a3a14 0%, #33280e 100%);
+        }
         html[data-theme="dark"] .dup-note { color: #7fb6e6; }
         html[data-theme="dark"] .dup-flag { background: #1f3a55; border-color: #3f6f9f; color: #cfe4f7; }
         html[data-theme="dark"] .tag { background: rgba(16, 22, 28, .92); color: #cfe0f0; border-color: #3a4857; }
@@ -1014,6 +1025,7 @@
                 </div>
 
                 <div id="gameChips" class="chips hidden" role="group" aria-label="Filter by source"></div>
+                <div id="gameSavedChips" class="chips saved-chips hidden" role="group" aria-label="Favorites and recently played"></div>
 
                 <div class="results-bar">
                     <div id="gameResultsLine" class="results-line" aria-live="polite"></div>
@@ -2286,13 +2298,82 @@
         const gamesMoreBtn = $('gamesMoreBtn');
         const gameDupToggle = $('gameDupToggle');
         const gameSlopToggle = $('gameSlopToggle');
+        const gameSavedChips = $('gameSavedChips');
         let games = [], uniqueGames = [], filteredGames = [], gameSources = [];
-        let duplicatesHidden = 0, showDuplicates = false;
+        let gamesById = new Map(), renderedByUrl = new Map();
+        let duplicatesHidden = 0;
         const SLOP_MODES = ['off', 'on', 'extreme'];
         const SLOP_LABELS = { off: 'Hide Slop Games', on: 'Slop Games: On', extreme: 'Slop Games: Extreme' };
         const SLOP_TITLES = { off: 'Slop filter: off', on: 'Slop filter: on (hide games without an icon)', extreme: 'Slop filter: on (extreme) (also hide games with only a filename as the title)' };
         const DEFAULT_SLOP_MODE = 'extreme';
-        let slopMode = DEFAULT_SLOP_MODE;
+        const RECENT_LIMIT = 12;
+        const GAME_FAV_KEY = 'gameFavorites';
+        const GAME_RECENT_KEY = 'gameRecent';
+        const GAME_SLOP_KEY = 'gameSlopMode';
+        const GAME_DUP_KEY = 'gameShowDuplicates';
+        function loadStored(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw === null ? fallback : JSON.parse(raw);
+            } catch (_) { return fallback; }
+        }
+        function saveStored(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+        }
+        function cleanGameRecord(g) {
+            if (!g || !g.url || !g.name) return null;
+            return {
+                id: String(g.id || g.url),
+                name: String(g.name),
+                url: String(g.url),
+                path: String(g.path || shortGameUrl(g.url)),
+                sourceName: String(g.sourceName || 'Game'),
+                cover: g.cover || null,
+                key: String(g.key || gameKey(g.name))
+            };
+        }
+        let favorites = (loadStored(GAME_FAV_KEY, []) || []).map(cleanGameRecord).filter(Boolean);
+        let recent = (loadStored(GAME_RECENT_KEY, []) || []).map(cleanGameRecord).filter(Boolean).slice(0, RECENT_LIMIT);
+        const savedSlop = loadStored(GAME_SLOP_KEY, '');
+        let slopMode = SLOP_MODES.includes(savedSlop) ? savedSlop : DEFAULT_SLOP_MODE;
+        let showDuplicates = loadStored(GAME_DUP_KEY, false) === true;
+        let quickFilter = 'all';
+        const isFavorite = url => favorites.some(f => f.url === url);
+        function recordRecent(game) {
+            const rec = cleanGameRecord(game);
+            if (!rec) return;
+            recent = [rec, ...recent.filter(r => r.url !== rec.url)].slice(0, RECENT_LIMIT);
+            saveStored(GAME_RECENT_KEY, recent);
+            renderSavedChips();
+        }
+        function toggleFavorite(game) {
+            const rec = cleanGameRecord(game);
+            if (!rec) return;
+            favorites = isFavorite(rec.url) ? favorites.filter(f => f.url !== rec.url) : [rec, ...favorites];
+            saveStored(GAME_FAV_KEY, favorites);
+            renderSavedChips();
+        }
+        function resolveSaved(list) {
+            return list.map(rec => gamesById.get(rec.id) || games.find(g => g.url === rec.url) || rec);
+        }
+        function renderDupToggle() {
+            gameDupToggle.setAttribute('aria-pressed', String(showDuplicates));
+            gameDupToggle.querySelector('span').textContent = showDuplicates ? 'Hide duplicates' : 'Show duplicates';
+        }
+        function renderSavedChips() {
+            const favCount = favorites.length, recentCount = recent.length;
+            if (quickFilter === 'fav' && !favCount) quickFilter = 'all';
+            if (quickFilter === 'recent' && !recentCount) quickFilter = 'all';
+            if (!favCount && !recentCount) {
+                gameSavedChips.classList.add('hidden');
+                gameSavedChips.innerHTML = '';
+                return;
+            }
+            gameSavedChips.innerHTML =
+                `<button class="chip" type="button" data-saved-filter="fav" aria-pressed="${quickFilter === 'fav'}" title="Show only favorite games"><i class="fa-solid fa-star" aria-hidden="true"></i>Favorites<small>${favCount}</small></button>` +
+                (recentCount ? `<button class="chip" type="button" data-saved-filter="recent" aria-pressed="${quickFilter === 'recent'}" title="Show recently played games"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>Recently played<small>${recentCount}</small></button>` : '');
+            gameSavedChips.classList.remove('hidden');
+        }
         const brokenCovers = new Set();
         let coverRefreshTimer = 0;
         function scheduleCoverRefresh() {
@@ -2340,6 +2421,9 @@
 
         async function openGame(game) {
             const key = 'game:' + game.id;
+            const fullGame = gamesById.get(game.id) || renderedByUrl.get(game.url)
+                || favorites.find(f => f.url === game.url) || recent.find(r => r.url === game.url) || game;
+            recordRecent(fullGame);
             if (APPS[key]) { activateTab(key); return; }
             const panelId = 'panel-game-' + (++gamePanelSeq);
             const panel = document.createElement('section');
@@ -2553,12 +2637,14 @@
                 flat.games.sort((a, b) => dedup.byName(a, b) || (b.isBest ? 1 : 0) - (a.isBest ? 1 : 0));
                 games = flat.games;
                 uniqueGames = dedup.unique;
+                gamesById = new Map(games.map(g => [g.id, g]));
                 duplicatesHidden = dedup.hidden;
                 gameSources = flat.sources;
                 gamesLoaded = true;
                 $('gameCount').textContent = uniqueGames.length;
                 $('gameCount').title = `${games.length} copies in total, ${duplicatesHidden} hidden duplicates`;
                 $('gameCountBadge').classList.toggle('hidden', uniqueGames.length === 0);
+                renderSavedChips();
                 buildGameChips();
                 applyGameFilters();
             } catch (err) {
@@ -2570,6 +2656,8 @@
         }
 
         function baseGameSet() {
+            if (quickFilter === 'fav') return resolveSaved(favorites);
+            if (quickFilter === 'recent') return resolveSaved(recent);
             const base = showDuplicates ? games : uniqueGames;
             return base.filter(g => !isSlopGame(g));
         }
@@ -2610,9 +2698,12 @@
         function renderGames() {
             if (!filteredGames.length) {
                 const q = gameSearch.value.trim();
-                $('gamesEmptyMsg').textContent = q
-                    ? `Nothing matches “${q}”. Try a shorter name or clear the filters.`
-                    : (slopMode === 'extreme' ? 'No games were found after the slop filter.' : (slopMode === 'on' ? 'No games with icons were found.' : 'No games found in the configured sources.'));
+                $('gamesEmptyMsg').textContent = quickFilter === 'fav'
+                    ? 'No favorite games yet. Click the star on a game card to add one.'
+                    : (quickFilter === 'recent'
+                        ? 'No recently played games yet. Play a game and it will show up here.'
+                        : (q ? `Nothing matches “${q}”. Try a shorter name or clear the filters.`
+                            : (slopMode === 'extreme' ? 'No games were found after the slop filter.' : (slopMode === 'on' ? 'No games with icons were found.' : 'No games found in the configured sources.'))));
                 $('gameResultsLine').textContent = '';
                 showGamesState('empty');
                 return;
@@ -2625,7 +2716,9 @@
             const slopNote = slopMode === 'off' ? ''
                 : (slopMode === 'extreme' ? ` · <span class="dup-note">slop games hidden (extreme)</span>` : ` · <span class="dup-note">games without icons hidden</span>`);
             $('gameResultsLine').innerHTML = `Showing <b>${shown.length}</b> of <b>${filteredGames.length}</b> games${dupNote}${slopNote}`;
-            gameGrid.innerHTML = shown.map(g => `
+            gameGrid.innerHTML = shown.map(g => {
+                const fav = isFavorite(g.url);
+                return `
                 <article class="card game-card" data-game-card="${esc(g.id)}">
                     <div class="game-art">
                         <span class="tag">${esc(g.sourceName)}</span>
@@ -2641,12 +2734,17 @@
                         <a class="btn btn-primary" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer" data-play-game="${esc(g.url)}" data-game-id="${esc(g.id)}" data-game-name="${esc(g.name)}">
                             <i class="fa-solid fa-play"></i> Play
                         </a>
+                        <button class="btn btn-icon btn-star" type="button" data-fav-game="${esc(g.url)}" aria-pressed="${fav}" title="${fav ? 'Remove from favorites' : 'Add to favorites'}" aria-label="${fav ? 'Remove' : 'Add'} ${esc(g.name)} ${fav ? 'from' : 'to'} favorites">
+                            <i class="fa-${fav ? 'solid' : 'regular'} fa-star" aria-hidden="true"></i>
+                        </button>
                         <button class="btn btn-icon" type="button" data-copy-game="${esc(g.url)}" title="Copy link" aria-label="Copy link to ${esc(g.name)}">
                             <i class="fa-regular fa-copy"></i>
                         </button>
                     </div>
                 </article>
-            `).join('');
+            `;
+            }).join('');
+            renderedByUrl = new Map(shown.map(g => [g.url, g]));
             const more = filteredGames.length - gameLimit;
             gamesMoreWrap.classList.toggle('hidden', more <= 0);
             if (more > 0) gamesMoreBtn.textContent = `Show more (${more} left)`;
@@ -2661,11 +2759,28 @@
                 c.setAttribute('aria-pressed', String(c.dataset.gameSource === activeGameSource)));
             applyGameFilters();
         });
+        gameSavedChips.addEventListener('click', (e) => {
+            const chip = e.target.closest('[data-saved-filter]');
+            if (!chip) return;
+            quickFilter = quickFilter === chip.dataset.savedFilter ? 'all' : chip.dataset.savedFilter;
+            activeGameSource = 'all';
+            renderSavedChips();
+            buildGameChips();
+            applyGameFilters();
+        });
         gameGrid.addEventListener('click', (e) => {
             const play = e.target.closest('[data-play-game]');
             if (play) {
                 e.preventDefault();
                 openGame({ url: play.dataset.playGame, id: play.dataset.gameId, name: play.dataset.gameName });
+                return;
+            }
+            const favBtn = e.target.closest('[data-fav-game]');
+            if (favBtn) {
+                const url = favBtn.dataset.favGame;
+                const g = renderedByUrl.get(url) || { url, name: url, id: url, sourceName: 'Game' };
+                toggleFavorite(g);
+                applyGameFilters(true);
                 return;
             }
             const btn = e.target.closest('[data-copy-game]');
@@ -2680,18 +2795,21 @@
         }, true);
         gameDupToggle.addEventListener('click', () => {
             showDuplicates = !showDuplicates;
-            gameDupToggle.setAttribute('aria-pressed', String(showDuplicates));
-            gameDupToggle.querySelector('span').textContent = showDuplicates ? 'Hide duplicates' : 'Show duplicates';
+            saveStored(GAME_DUP_KEY, showDuplicates);
+            renderDupToggle();
             buildGameChips();
             applyGameFilters();
         });
         gameSlopToggle.addEventListener('click', () => {
             slopMode = SLOP_MODES[(SLOP_MODES.indexOf(slopMode) + 1) % SLOP_MODES.length];
+            saveStored(GAME_SLOP_KEY, slopMode);
             renderSlopToggle();
             buildGameChips();
             applyGameFilters();
         });
         renderSlopToggle();
+        renderDupToggle();
+        renderSavedChips();
         gamesMoreBtn.addEventListener('click', () => {
             gameLimit += GAME_PAGE;
             renderGames();
@@ -2701,8 +2819,11 @@
         $('gamesClearBtn').addEventListener('click', () => {
             gameSearch.value = '';
             activeGameSource = 'all';
+            quickFilter = 'all';
             slopMode = DEFAULT_SLOP_MODE;
+            saveStored(GAME_SLOP_KEY, slopMode);
             renderSlopToggle();
+            renderSavedChips();
             buildGameChips();
             applyGameFilters();
             gameSearch.focus();
