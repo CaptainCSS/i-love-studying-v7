@@ -1275,7 +1275,9 @@
         const PROXY_ADDRESSES = [
             {
                 name: 'ILS Prxy',
-                url: 'https://studykit.win/p/{site}'
+                url: 'https://studykit.win/api/v1/fetch',
+                key: 'pk_bL-8uLUcChBiPOoLJ2yuXT0BykT2WDV_g8gX0wLMsiY',
+                api: true
             }
         ];
 
@@ -2052,7 +2054,9 @@
         function proxyHint() {
             const p = PROXY_ADDRESSES[proxySelect.selectedIndex];
             if (!p) { proxyEmptyMsg.textContent = 'No proxy is set up yet. Add one in PROXY_ADDRESSES in index.html.'; return; }
-            if (p.api || p.url.includes('{url}') || p.url.includes('{site}')) {
+            if (p.api && !p.key) {
+                proxyEmptyMsg.textContent = `${p.name} needs an API key. Get one at https://studykit.win/api and add it to PROXY_ADDRESSES in index.html.`;
+            } else if (p.api || p.url.includes('{url}') || p.url.includes('{site}')) {
                 proxyEmptyMsg.textContent = `Type a website above. It loads inside this tab through ${p.name}.`;
             } else {
                 proxyEmptyMsg.textContent = `${p.name} opens its own page with its own address bar. Type the website there.`;
@@ -2121,6 +2125,11 @@
             setTimeout(done, 15000);
         }
         async function loadProxyViaApi(target, proxy, nav, push = true) {
+            if (!proxy.key) {
+                proxyEmptyMsg.textContent = `${proxy.name} needs an API key. Get one at https://studykit.win/api and add it to PROXY_ADDRESSES in index.html.`;
+                showProxyState('empty');
+                return;
+            }
             const my = ++proxySeq;
             if (push) pushProxyHistory({ url: target, method: (nav && nav.method) || 'GET', body: (nav && nav.body) || '' });
             proxyLoadingName.textContent = proxy.name;
@@ -3625,7 +3634,7 @@
         </div>
         <div class="connor-stage">
             <div id="connorMsg" class="connor-msg">Loading the game…</div>
-            <iframe id="connorFrame" class="connor-frame hidden" title="Connor Corner game" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
+            <iframe id="connorFrame" class="connor-frame hidden" title="Connor Corner game" allow="fullscreen; autoplay; gamepad; pointer-lock; clipboard-read; clipboard-write" allowfullscreen></iframe>
         </div>
     </div>
 
