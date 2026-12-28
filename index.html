@@ -2848,11 +2848,55 @@
         let eduOpen = false;
         const isBacktick = (e) => e.key === '`' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey;
 
+        // Firebase hosts only index.html, so fetch the educational site from jsDelivr (it sends
+        // HTML files as plain text) and show the page in the frame with srcdoc.
+        const EDU_BASE = 'https://cdn.jsdelivr.net/gh/CaptainCSS/i-love-studying-v7@main/educational-site/';
+        const eduPageCache = new Map();
+        let eduLoaded = false;
+
+        function eduResolve(href) {
+            try {
+                const u = new URL(href, EDU_BASE);
+                if (!u.href.startsWith(EDU_BASE)) return null;
+                u.search = '';
+                u.hash = '';
+                if (u.pathname.endsWith('/')) u.pathname += 'index.html';
+                return u.href;
+            } catch (_) { return null; }
+        }
+
+        async function loadEduPage(href) {
+            const url = eduResolve(href);
+            if (!url) return false;
+            let html = eduPageCache.get(url);
+            if (html === undefined) {
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error(res.status);
+                    html = await res.text();
+                    eduPageCache.set(url, html);
+                } catch (_) {
+                    html = '';
+                }
+            }
+            if (!html) {
+                eduFrame.srcdoc = '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:24px;color:#333">Could not load the educational site. Check your internet connection and try again.</body>';
+                return false;
+            }
+            // Relative links and assets resolve to the jsDelivr copy of the site.
+            const baseTag = '<base href="' + EDU_BASE + '">';
+            eduFrame.srcdoc = /<head[^>]*>/i.test(html)
+                ? html.replace(/<head[^>]*>/i, (m) => m + baseTag)
+                : baseTag + html;
+            return true;
+        }
+
         function setEduOpen(open) {
             if (open === eduOpen) return;
             eduOpen = open;
-            if (open && !eduFrame.getAttribute('src')) {
-                eduFrame.src = 'educational-site/index.html';
+            if (open && !eduLoaded) {
+                eduLoaded = true;
+                loadEduPage('index.html').then((ok) => { if (!ok) eduLoaded = false; });
             }
             eduOverlay.classList.toggle('hidden', !open);
             eduOverlay.setAttribute('aria-hidden', String(!open));
@@ -2881,8 +2925,31 @@
                 }, true);
             } catch (_) {}
         }
+        // Educational pages are loaded with srcdoc, so open their .html links the same way
+        // instead of navigating to the raw text on jsDelivr.
+        const eduClickDocs = new WeakSet();
+        function hookEduLinks(frame) {
+            try {
+                const doc = frame.contentDocument;
+                if (!doc || eduClickDocs.has(doc)) return;
+                eduClickDocs.add(doc);
+                doc.addEventListener('click', (e) => {
+                    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                    if (!a) return;
+                    const href = a.getAttribute('href') || '';
+                    if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return;
+                    const url = eduResolve(href);
+                    if (!url || !/\.html?$/i.test(new URL(url).pathname)) return;
+                    e.preventDefault();
+                    loadEduPage(url);
+                }, true);
+            } catch (_) {}
+        }
         document.addEventListener('load', (e) => {
-            if (e.target && e.target.tagName === 'IFRAME') hookIframeKeys(e.target);
+            if (e.target && e.target.tagName === 'IFRAME') {
+                hookIframeKeys(e.target);
+                if (e.target === eduFrame) hookEduLinks(e.target);
+            }
         }, true);
         window.addEventListener('message', (e) => {
             if (e.source !== eduFrame.contentWindow) return;
