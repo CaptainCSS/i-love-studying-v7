@@ -488,6 +488,34 @@
         .games-footer a { color: inherit; cursor: pointer; }
         .games-footer a:hover { text-decoration: underline; }
 
+        /* ── Connor Corner overlay ── */
+        .connor-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            display: flex; flex-direction: column;
+            background: #111; color: #fff; font-family: var(--font-ui);
+        }
+        .connor-head {
+            flex: none; display: flex; align-items: center; justify-content: space-between;
+            gap: 1rem; padding: 0.75rem 1rem; background: #1a1a1a;
+        }
+        .connor-head h1 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+        .connor-actions { display: flex; align-items: center; gap: 0.5rem; }
+        .connor-actions button {
+            padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer;
+            border: 0; border-radius: 0.4rem; background: #fff; color: #111;
+        }
+        .connor-actions button:hover { filter: brightness(0.92); }
+        .connor-stage { flex: 1; min-height: 0; position: relative; display: flex; }
+        .connor-msg {
+            margin: auto; font-size: 1.1rem; color: #ddd; text-align: center;
+            padding: 1rem; white-space: pre-line;
+        }
+        .connor-msg.error { color: #ff9b8f; }
+        .connor-frame { flex: 1; width: 100%; height: 100%; border: 0; display: block; background: #000; }
+        .connor-overlay.fs .connor-head,
+        .connor-overlay:fullscreen .connor-head { display: none; }
+        .connor-overlay:-webkit-full-screen .connor-head { display: none; }
+
         /* ── Games ── */
         .game-art {
             position: relative; height: 128px; display: grid; place-items: center; overflow: hidden;
@@ -1075,7 +1103,7 @@
             </div>
         </main>
         <div class="games-footer">
-            <a href="random/connor%20corner.html">Connor Corner</a>
+            <a id="connorLink" href="random/connor%20corner.html">Connor Corner</a>
         </div>
     </section>
 
@@ -3586,5 +3614,138 @@
     </script>
     <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/281886d5cf476691761e8d61569b4b77"></script>
     <div id="container-281886d5cf476691761e8d61569b4b77"></div>
+
+    <div id="connorOverlay" class="connor-overlay hidden" role="dialog" aria-label="Connor Corner">
+        <div class="connor-head">
+            <h1>Connor R. Stokes is the goat</h1>
+            <div class="connor-actions">
+                <button id="connorBackBtn" type="button">Back</button>
+                <button id="connorFsBtn" type="button">Fullscreen</button>
+            </div>
+        </div>
+        <div class="connor-stage">
+            <div id="connorMsg" class="connor-msg">Loading the game…</div>
+            <iframe id="connorFrame" class="connor-frame hidden" title="Connor Corner game" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        // The firebase host only has the loader page, so pull the game from the repo.
+        var RAW_BASE = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/refs/heads/main/';
+        var GAME_DIR = RAW_BASE + 'assets/user%20files/games/ils-games/';
+        var GAME_URL = GAME_DIR + 'LATEST.EB.Client.Nextgen.CU8.html';
+        var overlay = document.getElementById('connorOverlay');
+        var msg = document.getElementById('connorMsg');
+        var frame = document.getElementById('connorFrame');
+        var fsBtn = document.getElementById('connorFsBtn');
+        var backBtn = document.getElementById('connorBackBtn');
+        var loaded = false;
+        var loading = false;
+
+        function injectBase(html) {
+            if (/<base[\s>]/i.test(html)) return html;
+            var tag = '<base href="' + GAME_DIR + '">';
+            if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, function (m) { return m + tag; });
+            if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + tag + '</head>'; });
+            return tag + html;
+        }
+
+        function showError(text) {
+            msg.classList.add('error');
+            msg.textContent = text;
+            msg.classList.remove('hidden');
+            frame.classList.add('hidden');
+        }
+
+        function loadGame() {
+            if (loaded || loading) return;
+            loading = true;
+            msg.classList.remove('error');
+            msg.textContent = 'Loading the game…';
+            msg.classList.remove('hidden');
+            fetch(GAME_URL)
+                .then(function (res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.text();
+                })
+                .then(function (html) {
+                    frame.srcdoc = injectBase(html);
+                    loaded = true;
+                    msg.classList.add('hidden');
+                    frame.classList.remove('hidden');
+                })
+                .catch(function (err) {
+                    showError('Could not load the game.\n' + (err && err.message ? err.message : 'Unknown error'));
+                })
+                .then(function () { loading = false; });
+        }
+
+        function openConnor() {
+            overlay.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            loadGame();
+        }
+
+        function isFs() {
+            return !!(document.fullscreenElement || document.webkitFullscreenElement);
+        }
+
+        function closeConnor() {
+            if (isFs()) {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+            overlay.classList.add('hidden');
+            overlay.classList.remove('fs');
+            document.body.style.overflow = '';
+        }
+
+        function toggleFs() {
+            if (isFs()) {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                return;
+            }
+            if (overlay.classList.contains('fs')) {
+                overlay.classList.remove('fs');
+                return;
+            }
+            var req = overlay.requestFullscreen || overlay.webkitRequestFullscreen || overlay.msRequestFullscreen;
+            if (req) {
+                try {
+                    var p = req.call(overlay);
+                    if (p && p.catch) p.catch(function () { overlay.classList.add('fs'); });
+                } catch (_) { overlay.classList.add('fs'); }
+            } else {
+                overlay.classList.add('fs');
+            }
+        }
+
+        var link = document.getElementById('connorLink');
+        if (link) {
+            link.addEventListener('click', function (e) {
+                e.preventDefault();
+                openConnor();
+            });
+        }
+        fsBtn.addEventListener('click', toggleFs);
+        backBtn.addEventListener('click', closeConnor);
+        document.addEventListener('fullscreenchange', function () {
+            if (!isFs()) overlay.classList.remove('fs');
+        });
+        document.addEventListener('webkitfullscreenchange', function () {
+            if (!isFs()) overlay.classList.remove('fs');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || overlay.classList.contains('hidden')) return;
+            if (isFs() || overlay.classList.contains('fs')) {
+                if (overlay.classList.contains('fs')) overlay.classList.remove('fs');
+                return;
+            }
+            closeConnor();
+        });
+    })();
+    </script>
 </body>
 </html>
