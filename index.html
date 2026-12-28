@@ -2324,6 +2324,12 @@
         const GAME_RECENT_KEY = 'gameRecent';
         const GAME_SLOP_KEY = 'gameSlopMode';
         const GAME_DUP_KEY = 'gameShowDuplicates';
+        // Game list cache: keep the ready-to-show game list in IndexedDB. It works on
+        // https and file:// pages, and is big enough (localStorage is too small).
+        const GAME_CACHE_DB = 'gameListCache';
+        const GAME_CACHE_STORE = 'gameList';
+        const GAME_CACHE_KEY = 'game_sources_cache';
+        const GAME_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
         function loadStored(key, fallback) {
             try {
                 const raw = localStorage.getItem(key);
@@ -2559,8 +2565,10 @@
             return score;
         }
 
+        const gameNameCollator = new Intl.Collator(undefined, { numeric: true });
+
         function dedupeGames(list) {
-            const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+            const byName = (a, b) => gameNameCollator.compare(a.name, b.name);
             const groups = new Map();
             const loose = [];
             for (const g of list) {
@@ -2625,41 +2633,122 @@
             return { games: found, sources: sourceList };
         }
 
-        async function fetchGames() {
+        function openGamesCacheDb() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) { reject(new Error('IndexedDB is not available')); return; }
+                let req;
+                try { req = indexedDB.open(GAME_CACHE_DB, 1); } catch (e) { reject(e); return; }
+                req.onupgradeneeded = () => {
+                    if (!req.result.objectStoreNames.contains(GAME_CACHE_STORE)) {
+                        req.result.createObjectStore(GAME_CACHE_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+                req.onblocked = () => reject(new Error('IndexedDB open blocked'));
+            });
+        }
+        async function readGamesCache() {
+            let db = null;
+            try {
+                db = await openGamesCacheDb();
+                const entry = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(GAME_CACHE_STORE, 'readonly');
+                    const req = tx.objectStore(GAME_CACHE_STORE).get(GAME_CACHE_KEY);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error || new Error('IndexedDB read failed'));
+                });
+                if (!entry || !entry.payload || !Array.isArray(entry.payload.games) || !entry.savedAt) return null;
+                return entry;
+            } catch (_) { return null; }
+            finally { if (db) db.close(); }
+        }
+        async function writeGamesCache(payload) {
+            let db = null;
+            try {
+                db = await openGamesCacheDb();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(GAME_CACHE_STORE, 'readwrite');
+                    tx.objectStore(GAME_CACHE_STORE).put({ savedAt: Date.now(), payload }, GAME_CACHE_KEY);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+                    tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+                });
+            } catch (err) {
+                console.warn('[games] could not save the game list cache', err);
+            }
+            finally { if (db) db.close(); }
+        }
+
+        // Turn raw game_sources.json data into the list the page shows.
+        function processGameSources(data) {
+            const flat = flattenGameSources(data);
+            if (!flat.games.length) throw new Error('No games found in game_sources.json');
+            const dedup = dedupeGames(flat.games);
+            flat.games.sort((a, b) => dedup.byName(a, b) || (b.isBest ? 1 : 0) - (a.isBest ? 1 : 0));
+            return { games: flat.games, sources: flat.sources, hidden: dedup.hidden };
+        }
+
+        function applyGamesPayload(payload) {
+            games = payload.games;
+            // The best copy of each game is marked with isBest, so the unique list is
+            // just the best copies in the sorted order.
+            uniqueGames = games.filter(g => g.isBest);
+            gamesById = new Map(games.map(g => [g.id, g]));
+            duplicatesHidden = payload.hidden || 0;
+            gameSources = payload.sources || [];
+            gamesLoaded = true;
+            $('gameCount').textContent = uniqueGames.length;
+            $('gameCount').title = `${games.length} copies in total, ${duplicatesHidden} hidden duplicates`;
+            $('gameCountBadge').classList.toggle('hidden', uniqueGames.length === 0);
+            renderSavedChips();
+            buildGameChips();
+            applyGameFilters();
+        }
+
+        async function fetchGames(forceRefresh) {
             if (gamesLoading) return;
             gamesLoading = true;
+            const loadStart = performance.now();
             showGamesState('loading');
             try {
-                let data = null;
+                let payload = null;
                 let onlineError = null;
-                try {
-                    data = await fetchGamesJson(GAMES_JSON_URL, 45000);
-                } catch (e) { onlineError = e; /* offline or blocked - try local copy */ }
-                if (!data) {
+                let cached = null;
+                let sourceLabel = 'network';
+                if (!forceRefresh) {
+                    cached = await readGamesCache();
+                    if (cached && Date.now() - cached.savedAt < GAME_CACHE_TTL) {
+                        payload = cached.payload;
+                        sourceLabel = 'cache';
+                    }
+                }
+                if (!payload) {
+                    let data = null;
                     try {
-                        data = await fetchGamesJson(GAMES_JSON_URL_LOCAL, 45000);
+                        data = await fetchGamesJson(GAMES_JSON_URL, 45000);
+                    } catch (e) { onlineError = e; /* offline or blocked - try cache then local copy */ }
+                    if (data) {
+                        payload = processGameSources(data);
+                        writeGamesCache(payload);
+                    }
+                }
+                if (!payload) {
+                    if (!cached) cached = await readGamesCache();
+                    if (cached) { payload = cached.payload; sourceLabel = 'old cache'; }
+                }
+                if (!payload) {
+                    try {
+                        const localData = await fetchGamesJson(GAMES_JSON_URL_LOCAL, 45000);
+                        payload = processGameSources(localData);
+                        sourceLabel = 'local copy';
                     } catch (e) { /* local copy not available */ }
                 }
-                if (!data) throw new Error(onlineError && onlineError.name !== 'AbortError'
+                if (!payload) throw new Error(onlineError && onlineError.name !== 'AbortError'
                     ? 'Couldn’t load game_sources.json. Check your connection, then try again.'
                     : 'Loading game_sources.json took too long. Check your connection, then try again.');
-
-                const flat = flattenGameSources(data);
-                if (!flat.games.length) throw new Error('No games found in game_sources.json');
-                const dedup = dedupeGames(flat.games);
-                flat.games.sort((a, b) => dedup.byName(a, b) || (b.isBest ? 1 : 0) - (a.isBest ? 1 : 0));
-                games = flat.games;
-                uniqueGames = dedup.unique;
-                gamesById = new Map(games.map(g => [g.id, g]));
-                duplicatesHidden = dedup.hidden;
-                gameSources = flat.sources;
-                gamesLoaded = true;
-                $('gameCount').textContent = uniqueGames.length;
-                $('gameCount').title = `${games.length} copies in total, ${duplicatesHidden} hidden duplicates`;
-                $('gameCountBadge').classList.toggle('hidden', uniqueGames.length === 0);
-                renderSavedChips();
-                buildGameChips();
-                applyGameFilters();
+                applyGamesPayload(payload);
+                console.info(`[games] loaded ${uniqueGames.length} games from ${sourceLabel} in ${Math.round(performance.now() - loadStart)} ms`);
             } catch (err) {
                 games = [];
                 $('gamesErrorMsg').textContent = err.message || 'Check your connection, then try again.';
@@ -2827,8 +2916,8 @@
             gameLimit += GAME_PAGE;
             renderGames();
         });
-        $('gamesRefreshBtn').addEventListener('click', fetchGames);
-        $('gamesRetryBtn').addEventListener('click', fetchGames);
+        $('gamesRefreshBtn').addEventListener('click', () => fetchGames(true));
+        $('gamesRetryBtn').addEventListener('click', () => fetchGames(true));
         $('gamesClearBtn').addEventListener('click', () => {
             gameSearch.value = '';
             activeGameSource = 'all';
