@@ -1,9 +1,114 @@
 <!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" contents="width=device-width, initial-scale=1.0">
   <title>Connor Corner</title>
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex;
+      flex-direction: column;
+      background: #111;
+      color: #fff;
+      font-family: sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      background: #1a1a1a;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+    #fullscreen-btn {
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      cursor: pointer;
+      border: 0;
+      border-radius: 0.4rem;
+      background: #fff;
+      color: #111;
+    }
+    #game {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      border: 0;
+      background: #000;
+    }
+    /* Fallback when the browser blocks real fullscreen */
+    body.game-fullscreen header { display: none; }
+    body.game-fullscreen #game {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+    }
+  </style>
 </head>
 <body>
-  <h1>placeholder</h1>
+  <header>
+    <h1>Connor R. Stokes is the goat</h1>
+    <button id="fullscreen-btn" type="button">Fullscreen</button>
+  </header>
+  <iframe
+    id="game"
+    src="../assets/user%20files/games/ils-games/LATEST.EB.Client.Nextgen.CU8.html"
+    title="ILS Game"
+    allow="fullscreen; autoplay; gamepad"
+    allowfullscreen
+  ></iframe>
+
+  <script>
+    (function () {
+      var frame = document.getElementById('game');
+      var btn = document.getElementById('fullscreen-btn');
+
+      function enterFullscreen() {
+        if (frame.requestFullscreen) {
+          frame.requestFullscreen().catch(function () {
+            document.body.classList.add('game-fullscreen');
+          });
+        } else if (frame.msRequestFullscreen) {
+          frame.msRequestFullscreen();
+        } else if (frame.webkitRequestFullscreen) {
+          frame.webkitRequestFullscreen();
+        } else {
+          document.body.classList.add('game-fullscreen');
+        }
+      }
+
+      function exitFullscreen() {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+        document.body.classList.remove('game-fullscreen');
+      }
+
+      btn.addEventListener('click', function () {
+        if (document.fullscreenElement || document.body.classList.contains('game-fullscreen')) {
+          exitFullscreen();
+        } else {
+          enterFullscreen();
+        }
+      });
+
+      document.addEventListener('fullscreenchange', function () {
+        if (!document.fullscreenElement) {
+          document.body.classList.remove('game-fullscreen');
+        }
+      });
+    })();
+  </script>
 </body>
+</html>

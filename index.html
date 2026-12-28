@@ -481,6 +481,12 @@
         }
         .ie-status .st-right { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
         .ie-status i { margin-right: 4px; color: #2f79bf; font-size: 10px; }
+        .games-footer {
+            flex: none; padding: 8px 14px 12px; text-align: left;
+            color: #1b4269; font-size: 11px; user-select: none;
+        }
+        .games-footer a { color: inherit; cursor: pointer; }
+        .games-footer a:hover { text-decoration: underline; }
 
         /* ── Games ── */
         .game-art {
@@ -768,6 +774,7 @@
         html[data-theme="dark"] footer code { background: #1c2630; border-color: #33404d; color: #cfe0f0; }
         html[data-theme="dark"] .ie-status { background: linear-gradient(180deg, #1a222b 0%, #131a21 100%); border-top-color: #0d1218; color: #b9c7d6; box-shadow: none; }
         html[data-theme="dark"] .ie-status i { color: #6fb2ee; }
+        html[data-theme="dark"] .games-footer { color: #b9c7d6; }
         html[data-theme="dark"] .game-art { background: radial-gradient(circle at 50% 40%, #22303e 0%, #151f29 100%); border-color: #33404d; }
         html[data-theme="dark"] .game-art i { color: #6fb2ee; filter: none; }
         html[data-theme="dark"] .game-frame-state { background: #151b22; }
@@ -1067,6 +1074,9 @@
                 </div>
             </div>
         </main>
+        <div class="games-footer">
+            <a href="random/connor%20corner.html">Connor Corner</a>
+        </div>
     </section>
 
     <section id="panel-dashboard" class="panel panel-dashboard hidden" role="tabpanel" aria-label="Dashboard">
