@@ -1,2 +1,1 @@
-cache the game list
 when in a game, make reload button fully reload the game

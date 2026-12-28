@@ -884,6 +884,9 @@
                 <a class="btn" id="repoLink" href="https://github.com/CaptainCSS/i-love-studying-v7" target="_blank" rel="noopener noreferrer">
                     <i class="fa-brands fa-github"></i><span class="btn-label-wide">Repo</span>
                 </a>
+                <button class="btn hidden" id="gameDownloadBtn" type="button" title="Download game" aria-label="Download game">
+                    <i class="fa-solid fa-download"></i><span class="btn-label-wide">Download</span>
+                </button>
                 <button class="btn hidden" id="gameFullscreenBtn" type="button" title="Fullscreen" aria-label="Fullscreen game">
                     <i class="fa-solid fa-expand"></i><span class="btn-label-wide">Fullscreen</span>
                 </button>
@@ -1765,6 +1768,19 @@
             return 'ils://' + (slug || 'home');
         }
 
+        const gameDocs = new Map();
+        let gameDownloadBusy = false;
+        function updateGameDownloadBtn() {
+            const btn = $('gameDownloadBtn');
+            if (!btn) return;
+            const app = APPS[activeTab];
+            const inGame = !!(app && app.panelDynamic);
+            btn.classList.toggle('hidden', !inGame);
+            if (!inGame) return;
+            const ready = !!(gameDocs.get(activeTab) && gameDocs.get(activeTab).html);
+            btn.disabled = !ready || gameDownloadBusy;
+            btn.title = ready ? 'Download game' : 'Download game (still loading)';
+        }
         function renderTabs() {
             tabList.innerHTML = openTabs.map(id => {
                 const app = APPS[id];
@@ -1789,6 +1805,7 @@
             const fsBtn = $('gameFullscreenBtn');
             if (repoLink) repoLink.classList.toggle('hidden', inGame);
             if (fsBtn) fsBtn.classList.toggle('hidden', !inGame);
+            updateGameDownloadBtn();
             const address = $('addressUrl');
             if (address) {
                 address.textContent = tabAddress(activeTab);
@@ -1857,6 +1874,7 @@
                 }
                 delete APPS[id];
             }
+            gameDocs.delete(id);
             if (activeTab === id) activeTab = openTabs[Math.max(0, i - 1)];
             renderTabs();
         }
@@ -1928,6 +1946,7 @@
             if (activeTab === 'files') fetchRepoContents();
             else if (activeTab === 'games') fetchGames();
             else if (activeTab === 'proxy') replayProxyHistory();
+            else if (APPS[activeTab] && APPS[activeTab].panelDynamic) reloadGameTab(activeTab);
         });
         function updateNavButtons() {
             const navBack = $('navBack');
@@ -2426,6 +2445,473 @@
             return tag + html;
         }
 
+        function safeGameFileName(name) {
+            return String(name || 'game').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() || 'game';
+        }
+
+        const GAME_MIME = {
+            html: 'text/html', htm: 'text/html', css: 'text/css', js: 'application/javascript', mjs: 'application/javascript',
+            json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+            gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon', bmp: 'image/bmp',
+            mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', flac: 'audio/flac',
+            mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg',
+            woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', eot: 'application/vnd.ms-fontobject',
+            wasm: 'application/wasm', xml: 'application/xml', txt: 'text/plain'
+        };
+        function gameMimeByExt(url) {
+            const m = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(url || '');
+            return m ? GAME_MIME[m[1].toLowerCase()] || null : null;
+        }
+        function isSkippableRef(raw) {
+            const s = String(raw || '').trim();
+            return !s || /^(data:|blob:|javascript:|mailto:|tel:|#|about:)/i.test(s);
+        }
+        function resolveAssetUrl(raw, baseUrl) {
+            if (isSkippableRef(raw)) return null;
+            try {
+                const u = new URL(String(raw).trim(), baseUrl);
+                if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+                return u.href;
+            } catch (_) { return null; }
+        }
+        function blobToDataUrl(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = () => reject(new Error('Could not read file'));
+                reader.readAsDataURL(blob);
+            });
+        }
+        function createAssetLoader() {
+            const cache = new Map();
+            const loader = { loads: 0 };
+            const load = (url, kind) => {
+                const k = kind + ' ' + url;
+                if (cache.has(k)) return cache.get(k);
+                loader.loads++;
+                const p = (async () => {
+                    const ctl = new AbortController();
+                    const t = setTimeout(() => ctl.abort(), 20000);
+                    try {
+                        const res = await fetch(url, { signal: ctl.signal, credentials: 'omit' });
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        return kind === 'text' ? await res.text() : await res.blob();
+                    } finally {
+                        clearTimeout(t);
+                    }
+                })();
+                cache.set(k, p);
+                return p;
+            };
+            loader.text = url => load(url, 'text');
+            loader.blob = url => load(url, 'blob');
+            loader.dataUrl = async url => {
+                const blob = await load(url, 'blob');
+                const type = gameMimeByExt(url) || (blob.type && blob.type !== 'application/octet-stream' ? blob.type : 'application/octet-stream');
+                const fixed = blob.type === type ? blob : new Blob([blob], { type });
+                return blobToDataUrl(fixed);
+            };
+            return loader;
+        }
+        function safeInlineScript(code) {
+            return String(code).replace(/<\/script/gi, '<\\/script');
+        }
+        function absolutizeLinks(doc, baseUrl) {
+            for (const a of doc.querySelectorAll('a[href], area[href]')) {
+                const raw = a.getAttribute('href');
+                if (isSkippableRef(raw)) continue;
+                const url = resolveAssetUrl(raw, baseUrl);
+                if (url) a.setAttribute('href', url);
+            }
+        }
+        function documentBase(doc, fallback) {
+            const baseEl = doc.querySelector('base[href]');
+            const base = baseEl ? (resolveAssetUrl(baseEl.getAttribute('href'), fallback) || fallback) : fallback;
+            if (baseEl) baseEl.remove();
+            return base;
+        }
+        function serializeDocument(doc, originalHtml) {
+            const doctype = /^\s*<!doctype[^>]*>/i.exec(originalHtml);
+            const head = doctype ? doctype[0].trim() + '\n' : '<!DOCTYPE html>\n';
+            return head + doc.documentElement.outerHTML;
+        }
+
+        async function inlineCssText(css, cssUrl, loader, depth = 0) {
+            if (depth > 4) throw new Error('Too many nested CSS imports');
+            const importRe = /@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi;
+            let out = '', last = 0, m;
+            while ((m = importRe.exec(css))) {
+                out += css.slice(last, m.index);
+                const raw = m[2] || m[4];
+                const media = (m[5] || '').trim();
+                const url = resolveAssetUrl(raw, cssUrl);
+                if (url) {
+                    const imported = await loader.text(url);
+                    const inlined = await inlineCssText(imported, url, loader, depth + 1);
+                    out += media && media.toLowerCase() !== 'all' ? `@media ${media} { ${inlined} }` : inlined;
+                } else {
+                    out += m[0];
+                }
+                last = importRe.lastIndex;
+            }
+            out += css.slice(last);
+            const urlRe = /url\(\s*(['"]?)([^'")]*)\1\s*\)/gi;
+            let out2 = '', last2 = 0;
+            while ((m = urlRe.exec(out))) {
+                out2 += out.slice(last2, m.index);
+                const raw = (m[2] || '').trim();
+                const url = resolveAssetUrl(raw, cssUrl);
+                if (!url) {
+                    out2 += m[0];
+                } else {
+                    const data = await loader.dataUrl(url);
+                    out2 += 'url("' + data + '")';
+                }
+                last2 = urlRe.lastIndex;
+            }
+            out2 += out.slice(last2);
+            return out2;
+        }
+
+        async function inlineSrcset(value, baseUrl, loader) {
+            if (/data:/i.test(value)) return value;
+            const parts = value.split(',').map(p => p.trim()).filter(Boolean);
+            const out = [];
+            for (const part of parts) {
+                const bits = part.split(/\s+/);
+                const raw = bits.shift();
+                const url = resolveAssetUrl(raw, baseUrl);
+                if (!url) { out.push(part); continue; }
+                const data = await loader.dataUrl(url);
+                out.push(data + (bits.length ? ' ' + bits.join(' ') : ''));
+            }
+            return out.join(', ');
+        }
+
+        async function inlineHtmlStrict(html, baseUrl, loader, depth = 0) {
+            if (depth > 3) throw new Error('Too many nested pages');
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const base = documentBase(doc, baseUrl);
+
+            for (const link of [...doc.querySelectorAll('link[href]')]) {
+                const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+                const href = link.getAttribute('href');
+                if (rel.includes('stylesheet')) {
+                    const url = resolveAssetUrl(href, base);
+                    if (!url) continue;
+                    const css = await loader.text(url);
+                    const inlined = await inlineCssText(css, url, loader);
+                    const style = doc.createElement('style');
+                    const media = link.getAttribute('media');
+                    if (media) style.setAttribute('media', media);
+                    style.textContent = inlined;
+                    link.replaceWith(style);
+                } else if (rel.includes('icon') || rel.includes('apple-touch-icon') || rel.includes('shortcut')) {
+                    const url = resolveAssetUrl(href, base);
+                    if (!url) continue;
+                    link.setAttribute('href', await loader.dataUrl(url));
+                } else if (rel.includes('preload') || rel.includes('prefetch') || rel.includes('modulepreload') || rel.includes('dns-prefetch') || rel.includes('preconnect') || rel.includes('manifest') || rel.includes('alternate') || rel.includes('canonical')) {
+                    link.remove();
+                } else {
+                    if (resolveAssetUrl(href, base)) link.remove();
+                }
+            }
+
+            for (const script of [...doc.querySelectorAll('script[src]')]) {
+                const url = resolveAssetUrl(script.getAttribute('src'), base);
+                if (!url) continue;
+                const code = await loader.text(url);
+                const s = doc.createElement('script');
+                for (const attr of Array.from(script.attributes)) {
+                    const n = attr.name.toLowerCase();
+                    if (n === 'src' || n === 'integrity' || n === 'crossorigin' || n === 'defer' || n === 'async' || n === 'referrerpolicy') continue;
+                    s.setAttribute(attr.name, attr.value);
+                }
+                s.textContent = safeInlineScript(code);
+                script.replaceWith(s);
+            }
+
+            for (const el of [...doc.querySelectorAll('img[src], source[src], video[poster], video[src], audio[src], track[src], embed[src], input[src]')]) {
+                const attr = el.hasAttribute('src') ? 'src' : 'poster';
+                const url = resolveAssetUrl(el.getAttribute(attr), base);
+                if (!url) continue;
+                el.setAttribute(attr, await loader.dataUrl(url));
+            }
+            for (const el of [...doc.querySelectorAll('img[srcset], source[srcset]')]) {
+                el.setAttribute('srcset', await inlineSrcset(el.getAttribute('srcset') || '', base, loader));
+            }
+            for (const el of [...doc.querySelectorAll('object[data]')]) {
+                const url = resolveAssetUrl(el.getAttribute('data'), base);
+                if (!url) continue;
+                el.setAttribute('data', await loader.dataUrl(url));
+            }
+            for (const frame of [...doc.querySelectorAll('iframe[src]')]) {
+                const url = resolveAssetUrl(frame.getAttribute('src'), base);
+                if (!url) continue;
+                const subHtml = await loader.text(url);
+                const subInlined = await inlineHtmlStrict(subHtml, url, loader, depth + 1);
+                frame.removeAttribute('src');
+                frame.setAttribute('srcdoc', subInlined);
+            }
+            for (const styleEl of [...doc.querySelectorAll('style')]) {
+                const css = styleEl.textContent || '';
+                if (!/url\(|@import/i.test(css)) continue;
+                styleEl.textContent = await inlineCssText(css, base, loader);
+            }
+            for (const el of [...doc.querySelectorAll('[style]')]) {
+                const css = el.getAttribute('style') || '';
+                if (!/url\(|@import/i.test(css)) continue;
+                el.setAttribute('style', await inlineCssText(css, base, loader));
+            }
+
+            absolutizeLinks(doc, base);
+            return serializeDocument(doc, html);
+        }
+
+        async function inlineHtmlForDownload(html, baseHref, loader) {
+            const inlined = await inlineHtmlStrict(html, baseHref, loader, 0);
+            if (loader.loads === 0) return html;
+            return inlined;
+        }
+
+        function relativeZipPath(fromPath, toPath) {
+            const fromDir = fromPath.includes('/') ? fromPath.slice(0, fromPath.lastIndexOf('/')).split('/').filter(Boolean) : [];
+            const toParts = toPath.split('/');
+            let i = 0;
+            while (i < fromDir.length && i < toParts.length - 1 && fromDir[i] === toParts[i]) i++;
+            return '../'.repeat(fromDir.length - i) + toParts.slice(i).join('/');
+        }
+
+        async function makeZipCss(css, cssUrl, zipCssPath, loader, zip, pathFor, added, depth = 0) {
+            if (depth > 4) return css;
+            const importRe = /@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi;
+            let out = '', last = 0, m;
+            while ((m = importRe.exec(css))) {
+                out += css.slice(last, m.index);
+                const raw = m[2] || m[4];
+                const media = (m[5] || '').trim();
+                const url = resolveAssetUrl(raw, cssUrl);
+                if (url) {
+                    try {
+                        const imported = await loader.text(url);
+                        const inlined = await makeZipCss(imported, url, zipCssPath, loader, zip, pathFor, added, depth + 1);
+                        out += media && media.toLowerCase() !== 'all' ? `@media ${media} { ${inlined} }` : inlined;
+                    } catch (_) {
+                        out += `@import url("${url}")${media ? ' ' + media : ''};`;
+                    }
+                } else {
+                    out += m[0];
+                }
+                last = importRe.lastIndex;
+            }
+            out += css.slice(last);
+            const urlRe = /url\(\s*(['"]?)([^'")]*)\1\s*\)/gi;
+            let out2 = '', last2 = 0;
+            while ((m = urlRe.exec(out))) {
+                out2 += out.slice(last2, m.index);
+                const raw = (m[2] || '').trim();
+                const url = resolveAssetUrl(raw, cssUrl);
+                if (!url) {
+                    out2 += m[0];
+                } else {
+                    try {
+                        const zipPath = pathFor(url);
+                        if (!added.has(zipPath)) {
+                            added.add(zipPath);
+                            zip.file(zipPath, await loader.blob(url));
+                        }
+                        out2 += 'url("' + relativeZipPath(zipCssPath, zipPath) + '")';
+                    } catch (_) {
+                        out2 += 'url("' + url + '")';
+                    }
+                }
+                last2 = urlRe.lastIndex;
+            }
+            out2 += out.slice(last2);
+            return out2;
+        }
+
+        async function buildGameZipBlob(html, baseHref, loader) {
+            if (!window.JSZip) throw new Error('ZIP library not loaded');
+            const zip = new window.JSZip();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const base = documentBase(doc, baseHref);
+            const paths = new Map();
+            const added = new Set(['index.html']);
+            const used = new Set(['index.html']);
+            const pathFor = url => {
+                if (paths.has(url)) return paths.get(url);
+                let u = null;
+                try { u = new URL(url); } catch (_) {}
+                let rel;
+                if (u && url.startsWith(base)) {
+                    rel = url.slice(base.length).split(/[?#]/)[0];
+                    try { rel = decodeURIComponent(rel); } catch (_) {}
+                } else if (u) {
+                    rel = 'assets/' + u.host + (u.pathname || '/');
+                } else {
+                    rel = 'assets/' + url;
+                }
+                rel = rel.replace(/^\/+/, '').replace(/\\/g, '/');
+                rel = rel.split('/').map(seg => seg.replace(/[^A-Za-z0-9._\-@()+ ]/g, '_') || '_').join('/');
+                rel = rel.split('/').filter(s => s && s !== '.' && s !== '..').join('/');
+                if (!rel || rel.endsWith('/')) rel += 'index.bin';
+                if (used.has(rel.toLowerCase())) {
+                    const dot = rel.lastIndexOf('.');
+                    const stem = dot > 0 ? rel.slice(0, dot) : rel;
+                    const ext = dot > 0 ? rel.slice(dot) : '';
+                    let n = 2;
+                    while (used.has((stem + '-' + n + ext).toLowerCase())) n++;
+                    rel = stem + '-' + n + ext;
+                }
+                used.add(rel.toLowerCase());
+                paths.set(url, rel);
+                return rel;
+            };
+            const addBinary = async url => {
+                const zipPath = pathFor(url);
+                if (!added.has(zipPath)) {
+                    added.add(zipPath);
+                    zip.file(zipPath, await loader.blob(url));
+                }
+                return zipPath;
+            };
+
+            for (const link of [...doc.querySelectorAll('link[href]')]) {
+                const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+                const href = link.getAttribute('href');
+                if (rel.includes('stylesheet')) {
+                    const url = resolveAssetUrl(href, base);
+                    if (!url) continue;
+                    try {
+                        const css = await loader.text(url);
+                        const zipPath = pathFor(url);
+                        const processed = await makeZipCss(css, url, zipPath, loader, zip, pathFor, added);
+                        added.add(zipPath);
+                        zip.file(zipPath, processed);
+                        link.setAttribute('href', zipPath);
+                    } catch (_) {
+                        link.setAttribute('href', url);
+                    }
+                } else if (rel.includes('icon') || rel.includes('apple-touch-icon') || rel.includes('shortcut')) {
+                    const url = resolveAssetUrl(href, base);
+                    if (!url) continue;
+                    try {
+                        link.setAttribute('href', await addBinary(url));
+                    } catch (_) {
+                        link.setAttribute('href', url);
+                    }
+                } else if (rel.includes('preload') || rel.includes('prefetch') || rel.includes('modulepreload') || rel.includes('dns-prefetch') || rel.includes('preconnect') || rel.includes('manifest') || rel.includes('alternate') || rel.includes('canonical')) {
+                    link.remove();
+                } else {
+                    if (resolveAssetUrl(href, base)) link.remove();
+                }
+            }
+
+            for (const script of [...doc.querySelectorAll('script[src]')]) {
+                const url = resolveAssetUrl(script.getAttribute('src'), base);
+                if (!url) continue;
+                try {
+                    script.setAttribute('src', await addBinary(url));
+                } catch (_) {
+                    script.setAttribute('src', url);
+                }
+            }
+
+            for (const el of [...doc.querySelectorAll('img[src], source[src], video[poster], video[src], audio[src], track[src], embed[src], input[src]')]) {
+                const attr = el.hasAttribute('src') ? 'src' : 'poster';
+                const url = resolveAssetUrl(el.getAttribute(attr), base);
+                if (!url) continue;
+                try {
+                    el.setAttribute(attr, await addBinary(url));
+                } catch (_) {
+                    el.setAttribute(attr, url);
+                }
+            }
+            for (const el of [...doc.querySelectorAll('img[srcset], source[srcset]')]) {
+                const value = el.getAttribute('srcset') || '';
+                if (/data:/i.test(value)) continue;
+                const parts = value.split(',').map(p => p.trim()).filter(Boolean);
+                const out = [];
+                for (const part of parts) {
+                    const bits = part.split(/\s+/);
+                    const raw = bits.shift();
+                    const url = resolveAssetUrl(raw, base);
+                    if (!url) { out.push(part); continue; }
+                    try {
+                        out.push((await addBinary(url)) + (bits.length ? ' ' + bits.join(' ') : ''));
+                    } catch (_) {
+                        out.push(url + (bits.length ? ' ' + bits.join(' ') : ''));
+                    }
+                }
+                el.setAttribute('srcset', out.join(', '));
+            }
+            for (const el of [...doc.querySelectorAll('object[data]')]) {
+                const url = resolveAssetUrl(el.getAttribute('data'), base);
+                if (!url) continue;
+                try {
+                    el.setAttribute('data', await addBinary(url));
+                } catch (_) {
+                    el.setAttribute('data', url);
+                }
+            }
+            for (const frame of [...doc.querySelectorAll('iframe[src]')]) {
+                const url = resolveAssetUrl(frame.getAttribute('src'), base);
+                if (url) frame.setAttribute('src', url);
+            }
+            for (const styleEl of [...doc.querySelectorAll('style')]) {
+                const css = styleEl.textContent || '';
+                if (!/url\(|@import/i.test(css)) continue;
+                styleEl.textContent = await makeZipCss(css, base, 'index.html', loader, zip, pathFor, added);
+            }
+            for (const el of [...doc.querySelectorAll('[style]')]) {
+                const css = el.getAttribute('style') || '';
+                if (!/url\(|@import/i.test(css)) continue;
+                el.setAttribute('style', await makeZipCss(css, base, 'index.html', loader, zip, pathFor, added));
+            }
+
+            absolutizeLinks(doc, base);
+            zip.file('index.html', serializeDocument(doc, html));
+            return zip.generateAsync({ type: 'blob' });
+        }
+
+        $('gameDownloadBtn').addEventListener('click', async () => {
+            const key = activeTab;
+            const app = APPS[key];
+            const info = gameDocs.get(key);
+            if (!app || !app.panelDynamic || !info || !info.html || gameDownloadBusy) return;
+            gameDownloadBusy = true;
+            const btn = $('gameDownloadBtn');
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span class="btn-label-wide">Preparing…</span>';
+            try {
+                const filename = safeGameFileName(info.game.name);
+                const loader = createAssetLoader();
+                let inlined = null;
+                try {
+                    inlined = await inlineHtmlForDownload(info.html, info.baseHref, loader);
+                } catch (err) {
+                    console.warn('Could not inline game, falling back to ZIP:', err);
+                }
+                if (inlined !== null) {
+                    saveBlob(new Blob([inlined], { type: 'text/html;charset=utf-8' }), filename + '.html');
+                    showToast(`Downloaded ${filename}.html`, 'success');
+                } else {
+                    const blob = await buildGameZipBlob(info.html, info.baseHref, loader);
+                    saveBlob(blob, filename + '.zip');
+                    showToast(`Downloaded ${filename}.zip`, 'success');
+                }
+            } catch (err) {
+                console.error('Game download failed:', err);
+                showToast('Couldn’t download this game: ' + (err.message || 'unknown error'), 'error');
+            } finally {
+                btn.innerHTML = original;
+                gameDownloadBusy = false;
+                updateGameDownloadBtn();
+            }
+        });
+
         const GAME_FRAME_ALLOW = [
             'autoplay', 'fullscreen', 'gamepad', 'accelerometer', 'gyroscope', 'magnetometer',
             'clipboard-read', 'clipboard-write', 'encrypted-media', 'picture-in-picture',
@@ -2444,6 +2930,7 @@
                 || favorites.find(f => f.url === game.url) || recent.find(r => r.url === game.url) || game;
             recordRecent(fullGame);
             if (APPS[key]) { activateTab(key); return; }
+            gameDocs.set(key, { game: fullGame, html: null, baseHref: null });
             const panelId = 'panel-game-' + (++gamePanelSeq);
             const panel = document.createElement('section');
             panel.id = panelId;
@@ -2462,38 +2949,71 @@
             openTabs.push(key);
             activeTab = key;
             renderTabs();
+            await loadGameIntoPanel(key, panelId, fullGame, false);
+        }
+
+        function mountGameFrame(panel, game, html, baseHref) {
+            const frame = document.createElement('iframe');
+            frame.className = 'game-frame';
+            frame.title = game.name;
+            frame.setAttribute('allow', GAME_FRAME_ALLOW);
+            frame.setAttribute('allowfullscreen', '');
+            frame.setAttribute('webkitallowfullscreen', '');
+            frame.setAttribute('mozallowfullscreen', '');
+            frame.setAttribute('allowpaymentrequest', '');
+            frame.srcdoc = injectBase(html, baseHref);
+            panel.replaceChildren(frame);
+        }
+
+        function showGameError(key, panel, game, err, onRetry) {
+            panel.innerHTML = `<div class="game-frame-state">
+                <div class="state error">
+                    <div class="state-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <h3>Couldn’t load ${esc(game.name)}</h3>
+                    <p>${esc(err.message || 'The game file didn’t load.')}</p>
+                    <div class="state-actions">
+                        <button class="btn btn-primary" type="button" data-retry-game><i class="fa-solid fa-rotate-right"></i> Try again</button>
+                        <a class="btn" href="${esc(game.url)}" target="_blank" rel="noopener noreferrer">Open original file</a>
+                    </div>
+                </div>
+            </div>`;
+            const retry = panel.querySelector('[data-retry-game]');
+            if (retry) retry.addEventListener('click', onRetry);
+        }
+
+        async function loadGameIntoPanel(key, panelId, game, noCache) {
+            const panel = document.getElementById(panelId);
             try {
-                const res = await fetch(game.url);
+                const res = await fetch(game.url, noCache ? { cache: 'no-store' } : undefined);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const html = await res.text();
                 const baseHref = game.url.slice(0, game.url.lastIndexOf('/') + 1);
                 if (!APPS[key] || !document.getElementById(panelId)) return;
-                const frame = document.createElement('iframe');
-                frame.className = 'game-frame';
-                frame.title = game.name;
-                frame.setAttribute('allow', GAME_FRAME_ALLOW);
-                frame.setAttribute('allowfullscreen', '');
-                frame.setAttribute('webkitallowfullscreen', '');
-                frame.setAttribute('mozallowfullscreen', '');
-                frame.setAttribute('allowpaymentrequest', '');
-                frame.srcdoc = injectBase(html, baseHref);
-                panel.replaceChildren(frame);
+                gameDocs.set(key, { game, html, baseHref });
+                updateGameDownloadBtn();
+                mountGameFrame(panel, game, html, baseHref);
             } catch (err) {
                 if (!APPS[key] || !document.getElementById(panelId)) return;
-                panel.innerHTML = `<div class="game-frame-state">
-                    <div class="state error">
-                        <div class="state-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-                        <h3>Couldn’t load ${esc(game.name)}</h3>
-                        <p>${esc(err.message || 'The game file didn’t load.')}</p>
-                        <div class="state-actions">
-                            <button class="btn btn-primary" type="button" data-retry-game><i class="fa-solid fa-rotate-right"></i> Try again</button>
-                            <a class="btn" href="${esc(game.url)}" target="_blank" rel="noopener noreferrer">Open original file</a>
-                        </div>
-                    </div>
-                </div>`;
-                const retry = panel.querySelector('[data-retry-game]');
-                if (retry) retry.addEventListener('click', () => { closeTab(key); openGame(game); });
+                showGameError(key, panel, game, err, () => { closeTab(key); openGame(game); });
             }
+        }
+
+        async function reloadGameTab(key) {
+            const app = APPS[key];
+            const info = gameDocs.get(key);
+            const panel = app && document.getElementById(app.panel);
+            if (!app || !info || !panel) return;
+            const game = info.game;
+            gameDocs.set(key, { game, html: null, baseHref: null });
+            updateGameDownloadBtn();
+            panel.innerHTML = `<div class="game-frame-state">
+                <div class="state">
+                    <div class="state-icon"><i class="fa-solid fa-spinner fa-spin"></i></div>
+                    <h3>Reloading ${esc(game.name)}…</h3>
+                    <p>Fetching the game files again.</p>
+                </div>
+            </div>`;
+            await loadGameIntoPanel(key, app.panel, game, true);
         }
 
         function showGamesState(state) {
