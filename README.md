@@ -17,11 +17,13 @@ the best lazylist ever!!!!
 
 ## What is this?
 
-i love studying v7 is a study lazylist that looks like Windows 7 Internet Explorer. It runs fully in your browser. There is nothing to install.
+i love studying v7 is a study lazylist that looks like a Windows 7 desktop. It runs fully in your browser. There is nothing to install.
 
-It has a window frame, tabs, an address bar, and back/forward buttons. The home screen has four apps: Files, Games, Proxy, and Dashboard. Each app opens in its own tab.
+It has a desktop with icons, widgets on the right, a taskbar, and a Start menu. The four main desktop icons are Files, Games, Proxy, and Dashboard. They open in an Internet Explorer window with tabs, an address bar, and back/forward buttons. Extra icons open built-in apps and proxy shortcuts.
 
-The site loads its content from GitHub, so the file list and game list stay current.
+Built-in apps: Calculator, Notepad, Paint, Clock, Timer & Stopwatch, Calendar, Minesweeper, Task Manager, Command Prompt, Weather, and Recycle Bin. Each one opens in its own draggable window.
+
+The widgets show the weather, an analog clock, the date, the time, the timer, CPU and RAM gauges, and a CPU graph. The site loads its content from GitHub, so the file list and game list stay current.
 
 If you are on a school network, check your rules before using the proxy or the about:blank tools.
 

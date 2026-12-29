@@ -867,11 +867,26 @@
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
     </style>
+    <link rel="stylesheet" href="os.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 </head>
-<body>
+<body class="os-body">
 
-    <div class="desktop">
+    <div id="osDesktop" class="os-desktop">
+        <div id="osIcons" class="os-icons" aria-label="Desktop icons"></div>
+        <div id="osWidgets" class="os-widgets" aria-label="Desktop widgets"></div>
+        <div id="osWindows" class="os-windows">
+            <section class="os-window os-ie-window hidden" id="win-ie" data-app="ie" aria-label="Internet Explorer">
+                <div class="os-caption">
+                    <span class="os-win-icon" aria-hidden="true"><i class="fa-brands fa-internet-explorer"></i></span>
+                    <span class="os-win-title" id="ieWinTitle">i love studying — Internet Explorer</span>
+                </div>
+                <div class="os-caption-btns">
+                    <button class="os-cbtn" type="button" data-win-action="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M1 7.5h8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+                    <button class="os-cbtn" type="button" data-win-action="max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+                    <button class="os-cbtn os-close" type="button" data-win-action="close" title="Close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+                </div>
+                <div class="os-content">
     <div class="ie-window">
     <div class="chrome">
         <div class="titlebar">
@@ -1222,7 +1237,10 @@
         <span class="st-right"><span>discord.gg/ils</span></span>
     </div>
     </div><!-- /.ie-window -->
-    </div><!-- /.desktop -->
+                </div><!-- /.os-content -->
+            </section>
+        </div><!-- /#osWindows -->
+    </div><!-- /#osDesktop -->
 
     <dialog id="sourceDialog">
         <form id="sourceForm" novalidate>
@@ -3756,5 +3774,10 @@
         });
     })();
     </script>
+    <script src="os-core.js"></script>
+    <script src="os-apps1.js"></script>
+    <script src="os-apps2.js"></script>
+    <script src="os-wm.js"></script>
+    <script src="os-shell.js"></script>
 </body>
 </html>
