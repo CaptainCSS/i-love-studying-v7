@@ -51,19 +51,97 @@
     function iconStyle(lk) {
         return '--ic1:' + lk.ic1 + ';--ic2:' + lk.ic2 + (lk.fg ? ';color:' + lk.fg : '');
     }
-    function buildDesktopIcons() {
+
+    /* ── Website icons made by the user (saved in this browser) ── */
+    const CUSTOM_ICONS_KEY = 'ils.os.customIcons';
+    let customIcons = loadCustomIcons();
+
+    function loadCustomIcons() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(CUSTOM_ICONS_KEY) || '[]');
+            if (!Array.isArray(raw)) return [];
+            return raw.filter((c) => c && typeof c.id === 'string' && typeof c.url === 'string' && typeof c.label === 'string')
+                .map((c) => ({
+                    id: c.id, label: c.label, url: c.url,
+                    kind: c.kind === 'game' ? 'game' : 'web',
+                    gameId: typeof c.gameId === 'string' ? c.gameId : '',
+                    cover: typeof c.cover === 'string' ? c.cover : ''
+                }));
+        } catch (_) { return []; }
+    }
+    function saveCustomIcons() {
+        try { localStorage.setItem(CUSTOM_ICONS_KEY, JSON.stringify(customIcons)); } catch (_) {}
+    }
+    function normalizeWebUrl(value) {
+        let v = String(value || '').trim();
+        if (!v) return null;
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v;
+        try {
+            const u = new URL(v);
+            if (!/^https?:$/.test(u.protocol)) return null;
+            if (!u.hostname || (!u.hostname.includes('.') && u.hostname !== 'localhost')) return null;
+            return u.href;
+        } catch (_) { return null; }
+    }
+    function faviconUrl(url, step) {
+        try {
+            const host = new URL(url).hostname.replace(/^www\./i, '');
+            return step === 1
+                ? 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(host) + '.ico'
+                : 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=64';
+        } catch (_) { return ''; }
+    }
+    function customIconHtml(c) {
+        if (c.kind === 'game') {
+            const lk = OS.LOOK.games;
+            return '<button class="os-icon" type="button" data-icon="' + escHtml(c.id) + '" title="Play ' + escHtml(c.label) + '">' +
+                '<span class="os-icon-art os-icon-web" style="' + iconStyle(lk) + '">' +
+                '<i class="fa-solid fa-gamepad" aria-hidden="true"></i>' +
+                (c.cover ? '<img class="os-icon-fav" alt="" src="' + escHtml(c.cover) + '">' : '') +
+                '</span><span class="os-icon-label">' + escHtml(c.label) + '</span></button>';
+        }
+        return '<button class="os-icon" type="button" data-icon="' + escHtml(c.id) + '" title="Open ' + escHtml(c.label) + '">' +
+            '<span class="os-icon-art os-icon-web">' +
+            '<i class="fa-solid fa-globe" aria-hidden="true"></i>' +
+            '<img class="os-icon-fav" alt="" src="' + escHtml(faviconUrl(c.url, 2)) + '" data-fb="' + escHtml(faviconUrl(c.url, 1)) + '">' +
+            '</span><span class="os-icon-label">' + escHtml(c.label) + '</span></button>';
+    }
+    function bindFavicons() {
+        iconsEl.querySelectorAll('.os-icon-fav').forEach((img) => {
+            img.addEventListener('error', () => {
+                const fb = img.dataset.fb;
+                if (img.dataset.step !== '1' && fb) {
+                    img.dataset.step = '1';
+                    img.src = fb;
+                } else {
+                    img.remove();
+                }
+            });
+        });
+    }
+    function iconDef(key) {
+        const custom = customIcons.find((c) => c.id === key);
+        if (custom && custom.kind === 'game') return { key: custom.id, label: custom.label, type: 'game', gameId: custom.gameId, url: custom.url, cover: custom.cover };
+        if (custom) return { key: custom.id, label: custom.label, type: 'proxy', url: custom.url };
+        return DESKTOP_ICONS.find((d) => d.key === key);
+    }
+    function renderIcons() {
         iconsEl.innerHTML = DESKTOP_ICONS.map((d) => {
             const lk = OS.LOOK[d.key];
             return '<button class="os-icon" type="button" data-icon="' + d.key + '" title="Open ' + escHtml(d.label) + '">' +
                 '<span class="os-icon-art" style="' + iconStyle(lk) + '"><i class="' + lk.icon + '" aria-hidden="true"></i></span>' +
                 '<span class="os-icon-label">' + escHtml(d.label) + '</span></button>';
-        }).join('');
+        }).join('') + customIcons.map(customIconHtml).join('');
+        bindFavicons();
+    }
+    function buildDesktopIcons() {
+        renderIcons();
         iconsEl.addEventListener('click', (e) => {
             const b = e.target.closest('.os-icon');
             if (!b) return;
             iconsEl.querySelectorAll('.os-icon.sel').forEach((x) => x.classList.remove('sel'));
             b.classList.add('sel');
-            const def = DESKTOP_ICONS.find((d) => d.key === b.dataset.icon);
+            const def = iconDef(b.dataset.icon);
             if (def) runTarget(def);
         });
     }
@@ -71,14 +149,176 @@
         if (def.type === 'tab') WM.openIE(def.tab);
         else if (def.type === 'app') WM.open(def.key);
         else if (def.type === 'proxy') proxyGo(def.url);
+        else if (def.type === 'game') gameGo(def);
+    }
+    function gameGo(def) {
+        WM.openIE('games');
+        const bridge = window.ILSGames;
+        if (bridge && typeof bridge.open === 'function') {
+            try { if (bridge.open({ id: def.gameId, url: def.url, name: def.label, cover: def.cover })) return; } catch (err) { console.warn('Game shortcut failed', err); }
+        }
+        if (typeof showToast === 'function') showToast('Could not open that game', 'error');
     }
     function proxyGo(url) {
         WM.openIE('proxy');
+        const bridge = window.ILSProxy;
+        if (bridge && typeof bridge.openSite === 'function') {
+            try { if (bridge.openSite(url)) return; } catch (err) { console.warn('Proxy shortcut failed', err); }
+        }
         try {
             if (typeof loadProxy === 'function' && typeof proxySelect !== 'undefined' && proxySelect) {
                 loadProxy(url, proxySelect.selectedIndex || 0);
             }
         } catch (err) { console.warn('Proxy shortcut failed', err); }
+    }
+    function openNewIconDialog() {
+        if (document.querySelector('.os-dialog-wrap')) return;
+        closeContextMenu();
+        const wrap = document.createElement('div');
+        wrap.className = 'os-dialog-wrap';
+        wrap.innerHTML =
+            '<div class="os-dialog" role="dialog" aria-modal="true" aria-labelledby="osDlgTitle">' +
+            '<div class="os-dialog-title" id="osDlgTitle">New website icon</div>' +
+            '<div class="os-dialog-body">' +
+            '<label for="osNewIconUrl">Website address</label>' +
+            '<input id="osNewIconUrl" type="text" placeholder="example.com" autocomplete="off" spellcheck="false">' +
+            '<div class="os-dialog-hint">Clicking the icon opens this site in the proxy.</div>' +
+            '<div class="os-dialog-err" id="osNewIconErr"></div>' +
+            '</div>' +
+            '<div class="os-dialog-btns">' +
+            '<button class="os-dialog-btn primary" type="button" data-dlg="ok">Create</button>' +
+            '<button class="os-dialog-btn" type="button" data-dlg="cancel">Cancel</button>' +
+            '</div></div>';
+        document.body.appendChild(wrap);
+        const input = $id('osNewIconUrl'), errEl = $id('osNewIconErr');
+        const close = () => wrap.remove();
+        const submit = () => {
+            const url = normalizeWebUrl(input.value);
+            if (!url) {
+                errEl.textContent = 'Type a website address like example.com.';
+                input.focus();
+                return;
+            }
+            let host = '';
+            try { host = new URL(url).hostname.replace(/^www\./i, ''); } catch (_) {}
+            const label = host || url;
+            const id = 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            customIcons.push({ id, label, url, kind: 'web', gameId: '', cover: '' });
+            saveCustomIcons();
+            renderIcons();
+            close();
+        };
+        wrap.addEventListener('click', (e) => {
+            if (e.target === wrap) { close(); return; }
+            const b = e.target.closest('[data-dlg]');
+            if (!b) return;
+            if (b.dataset.dlg === 'ok') submit(); else close();
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); submit(); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+        });
+        input.addEventListener('input', () => { errEl.textContent = ''; });
+        setTimeout(() => input.focus(), 0);
+    }
+    function openNewGameIconDialog() {
+        if (document.querySelector('.os-dialog-wrap')) return;
+        closeContextMenu();
+        const wrap = document.createElement('div');
+        wrap.className = 'os-dialog-wrap';
+        wrap.innerHTML =
+            '<div class="os-dialog os-dialog-games" role="dialog" aria-modal="true" aria-labelledby="osGameDlgTitle">' +
+            '<div class="os-dialog-title" id="osGameDlgTitle">New game icon</div>' +
+            '<div class="os-dialog-body">' +
+            '<label for="osGameSearch">Choose a game</label>' +
+            '<input id="osGameSearch" type="text" placeholder="Search games" autocomplete="off" spellcheck="false">' +
+            '<div class="os-dlg-game-list" id="osGameList" role="listbox" aria-label="Games"><div class="os-dlg-game-note">Loading games…</div></div>' +
+            '<div class="os-dialog-err" id="osGameErr"></div>' +
+            '</div>' +
+            '<div class="os-dialog-btns">' +
+            '<button class="os-dialog-btn primary" type="button" data-dlg="ok" disabled>Create</button>' +
+            '<button class="os-dialog-btn" type="button" data-dlg="cancel">Cancel</button>' +
+            '</div></div>';
+        document.body.appendChild(wrap);
+        const search = $id('osGameSearch'), listEl = $id('osGameList'), errEl = $id('osGameErr');
+        const okBtn = wrap.querySelector('[data-dlg="ok"]');
+        let all = [], current = [], selected = null;
+        const close = () => wrap.remove();
+        const setSelected = (g) => {
+            selected = g || null;
+            okBtn.disabled = !selected;
+            listEl.querySelectorAll('.os-dlg-game-row').forEach((r) => {
+                r.classList.toggle('sel', !!selected && r.dataset.gameUrl === selected.url);
+            });
+        };
+        const renderRows = () => {
+            const q = search.value.trim().toLowerCase();
+            const matches = q ? all.filter((g) => g.name.toLowerCase().includes(q)) : all;
+            current = matches.slice(0, 200);
+            if (!current.length) {
+                listEl.innerHTML = '<div class="os-dlg-game-note">' + (all.length ? 'No games match your search.' : 'No games found.') + '</div>';
+                return;
+            }
+            listEl.innerHTML = current.map((g, i) =>
+                '<button class="os-dlg-game-row' + (selected && selected.url === g.url ? ' sel' : '') + '" type="button" role="option" data-game-row="' + i + '" data-game-url="' + escHtml(g.url) + '" title="' + escHtml(g.name) + '">' +
+                '<span class="os-dlg-game-ic"><i class="fa-solid fa-gamepad" aria-hidden="true"></i>' +
+                (g.cover ? '<img alt="" loading="lazy" src="' + escHtml(g.cover) + '">' : '') + '</span>' +
+                '<span class="os-dlg-game-name">' + escHtml(g.name) + '</span></button>').join('');
+            listEl.querySelectorAll('.os-dlg-game-ic img').forEach((img) => {
+                img.addEventListener('error', () => img.remove());
+            });
+            listEl.scrollTop = 0;
+        };
+        const submit = () => {
+            if (!selected) return;
+            const id = 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            customIcons.push({ id, kind: 'game', label: selected.name, url: selected.url, gameId: selected.id || selected.url, cover: selected.cover || '' });
+            saveCustomIcons();
+            renderIcons();
+            close();
+        };
+        const choose = (row) => {
+            const g = current[Number(row.dataset.gameRow)];
+            if (g) setSelected(g);
+        };
+        wrap.addEventListener('click', (e) => {
+            if (e.target === wrap) { close(); return; }
+            const row = e.target.closest('[data-game-row]');
+            if (row) { choose(row); return; }
+            const b = e.target.closest('[data-dlg]');
+            if (!b) return;
+            if (b.dataset.dlg === 'ok') submit(); else close();
+        });
+        wrap.addEventListener('dblclick', (e) => {
+            const row = e.target.closest('[data-game-row]');
+            if (!row) return;
+            choose(row);
+            submit();
+        });
+        search.addEventListener('input', () => { errEl.textContent = ''; renderRows(); });
+        search.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const q = search.value.trim().toLowerCase();
+                const pick = q ? current.find((g) => g.name.toLowerCase().includes(q)) : current[0];
+                if (pick) { setSelected(pick); submit(); }
+                else errEl.textContent = 'No games match your search.';
+            } else if (e.key === 'Escape') {
+                e.preventDefault(); e.stopPropagation(); close();
+            }
+        });
+        setTimeout(() => search.focus(), 0);
+        const bridge = window.ILSGames;
+        if (!bridge || typeof bridge.ensure !== 'function') {
+            listEl.innerHTML = '<div class="os-dlg-game-note">Games are not ready yet.</div>';
+            return;
+        }
+        bridge.ensure().then(() => {
+            if (!document.body.contains(wrap)) return;
+            all = (typeof bridge.list === 'function' ? bridge.list() : []) || [];
+            renderRows();
+            if (!all.length) errEl.textContent = 'Could not load the game list. Check your connection, then try again.';
+        });
     }
 
     /* ============================================================
@@ -188,7 +428,7 @@
             '<button class="os-start" id="osStartBtn" type="button" title="Start" aria-label="Start" aria-haspopup="true" aria-expanded="false">' + ORB_SVG + '</button>' +
             '<div class="os-task-apps" id="osTaskApps"></div>' +
             '<div class="os-tray">' +
-            '<button class="os-tray-btn" type="button" title="Show hidden icons" aria-label="Show hidden icons"><i class="fa-solid fa-chevron-up"></i></button>' +
+            '<button class="os-tray-btn" id="osTrayArrow" type="button" title="Show open apps" aria-label="Show open apps" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-chevron-up"></i></button>' +
             '<button class="os-tray-btn" type="button" title="Network: connected" aria-label="Network" data-tray="network"><i class="fa-solid fa-wifi"></i></button>' +
             '<button class="os-tray-btn" type="button" title="Volume" aria-label="Volume" data-tray="volume"><i class="fa-solid fa-volume-high"></i></button>' +
             '<button class="os-tray-clock" id="osTrayClock" type="button" title="Open calendar"><span id="trayTime">--:--</span><span id="trayDate">--/--/----</span></button>' +
@@ -219,6 +459,7 @@
             }
         });
         taskbarEl.addEventListener('click', (e) => {
+            if (e.target.closest('#osTrayArrow')) { toggleTrayPop(); return; }
             const b = e.target.closest('[data-tray]');
             if (b) {
                 if (b.dataset.tray === 'volume') {
@@ -245,34 +486,68 @@
         return '<button class="' + cls.join(' ') + '" type="button" data-task="' + escHtml(d.key) + '" title="' + escHtml(d.title) + '">' +
             '<span class="t-ic" style="' + iconStyle(lk) + '"><i class="' + lk.icon + '"></i></span>' + label + '</button>';
     }
+    const TASK_PINNED = ['ie', 'tab:proxy', 'tab:games', 'tab:files', 'tab:dashboard'];
+    const TASK_TAB_LABELS = { proxy: 'Proxy', games: 'Games', files: 'Files', dashboard: 'Dashboard' };
+    function currentIETab() {
+        try { return typeof activeTab !== 'undefined' ? activeTab : ''; } catch (_) { return ''; }
+    }
+    let trayPopEl = null;
+    function closeTrayPop() {
+        if (trayPopEl) { trayPopEl.remove(); trayPopEl = null; }
+        const arrow = $id('osTrayArrow');
+        if (arrow) arrow.setAttribute('aria-expanded', 'false');
+    }
+    function toggleTrayPop() {
+        if (trayPopEl) { closeTrayPop(); return; }
+        const arrow = $id('osTrayArrow');
+        if (!arrow) return;
+        const open = WM.listOpen();
+        const pop = document.createElement('div');
+        pop.className = 'os-tray-pop';
+        pop.id = 'osTrayPop';
+        pop.setAttribute('role', 'menu');
+        pop.setAttribute('aria-label', 'Open apps');
+        pop.innerHTML = '<div class="os-tray-pop-title">Open apps</div>' + (open.length ? open.map((w) => {
+            const lk = OS.LOOK[w.id] || OS.LOOK.calculator;
+            const title = WM.titleOf(w);
+            return '<button class="os-tray-app" type="button" role="menuitem" data-tray-app="' + escHtml(w.id) + '" title="' + escHtml(title) + '">' +
+                '<span class="t-ic" style="' + iconStyle(lk) + '"><i class="' + lk.icon + '" aria-hidden="true"></i></span>' +
+                '<span class="t-name">' + escHtml(title) + '</span></button>';
+        }).join('') : '<div class="os-tray-pop-empty">No open apps</div>');
+        desktop.appendChild(pop);
+        const r = arrow.getBoundingClientRect();
+        pop.style.right = Math.max(6, window.innerWidth - r.right) + 'px';
+        pop.style.bottom = '46px';
+        pop.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-tray-app]');
+            if (!b) return;
+            const id = b.dataset.trayApp;
+            closeTrayPop();
+            const w = WM.wins.get(id);
+            if (!w || w.closed) return;
+            if (w.minimized || WM.activeId !== id) WM.restore(id);
+        });
+        trayPopEl = pop;
+        arrow.setAttribute('aria-expanded', 'true');
+    }
     function renderTaskbar() {
+        closeTrayPop();
         if (!taskAppsEl) return;
-        const pinned = ['ie', 'tab:files', 'calculator', 'notepad', 'paint'];
         const list = [];
-        const added = new Set();
-        for (const p of pinned) {
-            if (p === 'tab:files') {
-                let onFiles = false;
-                try { onFiles = typeof activeTab !== 'undefined' && activeTab === 'files'; } catch (_) {}
-                list.push({ key: 'pin:tab:files', look: OS.LOOK.files, title: 'Files', pinnedOnly: true, active: WM.activeId === 'ie' && onFiles });
+        for (const p of TASK_PINNED) {
+            if (p.indexOf('tab:') === 0) {
+                const tab = p.slice(4);
+                list.push({ key: 'pin:' + p, look: OS.LOOK[tab], title: TASK_TAB_LABELS[tab] || tab, pinnedOnly: true, active: WM.activeId === 'ie' && currentIETab() === tab });
                 continue;
             }
             const w = WM.wins.get(p);
             if (w && !w.closed) {
-                added.add(p);
                 list.push({ key: 'win:' + p, look: OS.LOOK[p], title: WM.titleOf(w), active: WM.activeId === p && !w.minimized, minimized: w.minimized });
             } else {
                 list.push({ key: 'pin:' + p, look: OS.LOOK[p], title: OS.APPS[p].title, pinnedOnly: true });
             }
         }
-        const extras = [];
-        WM.wins.forEach((w, id) => {
-            if (added.has(id) || w.closed || pinned.includes(id)) return;
-            extras.push({ key: 'win:' + id, look: OS.LOOK[id] || OS.LOOK.calculator, title: WM.titleOf(w), active: WM.activeId === id && !w.minimized, minimized: w.minimized });
-        });
-        let html = list.map(taskBtn).join('');
-        if (extras.length) html += '<span class="os-task-sep"></span>' + extras.map(taskBtn).join('');
-        taskAppsEl.innerHTML = html;
+        taskAppsEl.innerHTML = list.map(taskBtn).join('');
     }
     function toggleShowDesktop() {
         if (peekIds) {
@@ -530,6 +805,7 @@
         document.addEventListener('pointerdown', (e) => {
             const t = e.target;
             if (contextMenuEl && !contextMenuEl.contains(t)) closeContextMenu();
+            if (trayPopEl && !trayPopEl.contains(t) && !(t.closest && t.closest('#osTrayArrow'))) closeTrayPop();
             if (startMenuEl && !startMenuEl.classList.contains('hidden')) {
                 if (!startMenuEl.contains(t) && !(t.closest && t.closest('#osStartBtn'))) closeStart();
             }
@@ -542,6 +818,7 @@
         });
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
+            if (trayPopEl) { closeTrayPop(); return; }
             if (contextMenuEl) { closeContextMenu(); return; }
             if (powerMenuEl && !powerMenuEl.classList.contains('hidden')) { powerMenuEl.classList.add('hidden'); return; }
             if (startMenuEl && !startMenuEl.classList.contains('hidden')) closeStart();
@@ -550,10 +827,12 @@
             if (e.target.closest && e.target.closest('.os-window, .os-taskbar, .os-startmenu, .os-power')) return;
             e.preventDefault();
             showContextMenu(e.clientX, e.clientY, [
+                { label: 'New website icon…', icon: 'fa-solid fa-globe', action: openNewIconDialog },
+                { label: 'New game icon…', icon: 'fa-solid fa-gamepad', action: openNewGameIconDialog },
+                { sep: true },
                 { label: 'Refresh', icon: 'fa-solid fa-rotate-right', action: () => { OS.Weather.load(); updateClocks(); updateSystemWidgets(); } },
                 { sep: true },
                 { label: 'Open Internet Explorer', icon: 'fa-solid fa-globe', action: () => WM.openIE('home') },
-                { label: 'Open Files', icon: 'fa-solid fa-folder', action: () => WM.openIE('files') },
                 { sep: true },
                 { label: 'Calculator', icon: 'fa-solid fa-calculator', action: () => WM.open('calculator') },
                 { label: 'Notepad', icon: 'fa-solid fa-pen-to-square', action: () => WM.open('notepad') },

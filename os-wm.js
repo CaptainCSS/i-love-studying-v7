@@ -185,7 +185,12 @@
         w.closed = false; w.minimized = false;
         w.el.classList.remove('hidden', 'minimized');
         if (!w.placed) { w.placed = true; applyInitialGeometry(w); }
-        if (tab) { try { if (typeof activateTab === 'function') activateTab(tab); } catch (_) {} }
+        if (tab) {
+            try {
+                if (typeof activateTab === 'function') activateTab(tab);
+                else if (window.ILSProxy && typeof window.ILSProxy.openTab === 'function') window.ILSProxy.openTab(tab);
+            } catch (_) {}
+        }
         focusWin('ie');
         return w;
     }

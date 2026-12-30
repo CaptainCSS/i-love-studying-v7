@@ -1,5 +1,7 @@
 <div align="center">
 
+**IF YOU WANT TO DMCA, PLEASE MAKE AN ISSUE - I DO NOT CHECK MY EMAIL!**
+
 # i love studying v7
 
 the best lazylist ever!!!!
