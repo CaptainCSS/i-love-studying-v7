@@ -31,7 +31,7 @@
         { key: 'files', label: 'Files', type: 'tab', tab: 'files' },
         { key: 'games', label: 'Games', type: 'tab', tab: 'games' },
         { key: 'proxy', label: 'Proxy', type: 'tab', tab: 'proxy' },
-        { key: 'dashboard', label: 'Dashboard', type: 'tab', tab: 'dashboard' },
+        { key: 'links', label: 'Links', type: 'tab', tab: 'links' },
         { key: 'calculator', label: 'Calculator', type: 'app' },
         { key: 'notepad', label: 'Notepad', type: 'app' },
         { key: 'paint', label: 'Paint', type: 'app' },
@@ -486,8 +486,8 @@
         return '<button class="' + cls.join(' ') + '" type="button" data-task="' + escHtml(d.key) + '" title="' + escHtml(d.title) + '">' +
             '<span class="t-ic" style="' + iconStyle(lk) + '"><i class="' + lk.icon + '"></i></span>' + label + '</button>';
     }
-    const TASK_PINNED = ['ie', 'tab:proxy', 'tab:games', 'tab:files', 'tab:dashboard'];
-    const TASK_TAB_LABELS = { proxy: 'Proxy', games: 'Games', files: 'Files', dashboard: 'Dashboard' };
+    const TASK_PINNED = ['ie', 'tab:proxy', 'tab:games', 'tab:files', 'tab:links'];
+    const TASK_TAB_LABELS = { proxy: 'Proxy', games: 'Games', files: 'Files', links: 'Links' };
     function currentIETab() {
         try { return typeof activeTab !== 'undefined' ? activeTab : ''; } catch (_) { return ''; }
     }
@@ -570,7 +570,7 @@
         files: { label: 'Files', look: 'files', run: () => WM.openIE('files') },
         games: { label: 'Games', look: 'games', run: () => WM.openIE('games') },
         proxy: { label: 'Proxy', look: 'proxy', run: () => WM.openIE('proxy') },
-        dashboard: { label: 'Dashboard', look: 'dashboard', run: () => WM.openIE('dashboard') },
+        links: { label: 'Links', look: 'links', run: () => WM.openIE('links') },
         calculator: { label: 'Calculator', look: 'calculator', run: () => WM.open('calculator') },
         notepad: { label: 'Notepad', look: 'notepad', run: () => WM.open('notepad') },
         paint: { label: 'Paint', look: 'paint', run: () => WM.open('paint') },
@@ -587,12 +587,12 @@
         youtube: { label: 'YouTube', look: 'youtube', run: () => proxyGo('https://www.youtube.com/') },
         reddit: { label: 'Reddit', look: 'reddit', run: () => proxyGo('https://www.reddit.com/') }
     };
-    const START_DEFAULT = ['getting', 'files', 'games', 'proxy', 'dashboard', 'calculator', 'notepad', 'paint', 'clock', 'timer', 'weather'];
+    const START_DEFAULT = ['getting', 'files', 'games', 'proxy', 'links', 'calculator', 'notepad', 'paint', 'clock', 'timer', 'weather'];
     const START_GROUPS = [
         { name: 'Accessories', keys: ['calculator', 'notepad', 'paint', 'cmd', 'clock', 'calendar', 'timer', 'weather'] },
         { name: 'Games', keys: ['minesweeper', 'games'] },
         { name: 'System', keys: ['taskmgr', 'recycle', 'files'] },
-        { name: 'Internet', keys: ['ie', 'proxy', 'dashboard', 'wikipedia', 'google', 'youtube', 'reddit'] }
+        { name: 'Internet', keys: ['ie', 'proxy', 'links', 'wikipedia', 'google', 'youtube', 'reddit'] }
     ];
     const START_RIGHT = [
         { label: 'Internet Explorer', run: () => WM.openIE('home') },
@@ -604,7 +604,6 @@
         { label: 'Computer', run: () => WM.openIE('files') },
         { label: 'Control Panel', run: () => WM.open('taskmgr') },
         { label: 'Devices and Printers', run: () => WM.open('recycle') },
-        { label: 'Default Programs', run: () => WM.openIE('dashboard') },
         { label: 'Help and Support', run: () => WM.openIE('home') }
     ];
     function progBtnHtml(key) {

@@ -18,7 +18,7 @@
         files:       { icon: 'fa-solid fa-folder',            ic1: '#ffd75e', ic2: '#d99400' },
         games:       { icon: 'fa-solid fa-gamepad',           ic1: '#7bd44b', ic2: '#237a1c' },
         proxy:       { icon: 'fa-solid fa-shield-halved',     ic1: '#63d4cc', ic2: '#0f7183' },
-        dashboard:   { icon: 'fa-solid fa-gauge-high',        ic1: '#86b1ee', ic2: '#2a56a4' },
+        links:       { icon: 'fa-solid fa-link',              ic1: '#75c8ff', ic2: '#1f5fae' },
         calculator:  { icon: 'fa-solid fa-calculator',        ic1: '#9dc2e3', ic2: '#3a6ba6' },
         notepad:     { icon: 'fa-solid fa-pen-to-square',     ic1: '#79b1df', ic2: '#28598f' },
         paint:       { icon: 'fa-solid fa-palette',           ic1: '#ffb36b', ic2: '#dd5a2c' },

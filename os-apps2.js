@@ -259,7 +259,7 @@
         }
         function resolveApp(name) {
             const n = String(name || '').toLowerCase();
-            const tabs = { ie: 'home', internet: 'home', home: 'home', files: 'files', explorer: 'files', games: 'games', proxy: 'proxy', dashboard: 'dashboard' };
+            const tabs = { ie: 'home', internet: 'home', home: 'home', files: 'files', explorer: 'files', games: 'games', proxy: 'proxy', links: 'links' };
             if (tabs[n]) return { tab: tabs[n] };
             const plus = {
                 calculator: 'calculator', calc: 'calculator', notepad: 'notepad', paint: 'paint', clock: 'clock',
@@ -293,7 +293,7 @@
                     print('  open <name>       Open an app or tab');
                     print('                    (calc, notepad, paint, clock, timer, calendar,');
                     print('                     minesweeper, taskmgr, weather, recycle,');
-                    print('                     ie, files, games, proxy, dashboard)');
+                    print('                     ie, files, games, proxy, links)');
                     print('  exit              Close Command Prompt');
                     break;
                 case 'cls': case 'clear': out.textContent = ''; break;
@@ -305,7 +305,7 @@
                 case 'dir': case 'ls':
                     print(' Desktop shortcuts:');
                     print('   getting-started   files       games       proxy');
-                    print('   dashboard         calculator  notepad     paint');
+                    print('   links             calculator  notepad     paint');
                     print('   clock             timer       calendar    weather');
                     print('   minesweeper       taskmgr     cmd         recycle');
                     print('   wikipedia         google      youtube     reddit');

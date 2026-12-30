@@ -560,58 +560,8 @@
         .proxy-stage .game-frame-state { min-height: calc(100vh - 236px); }
         .proxy-stage .game-frame-state .state { max-width: 520px; width: 100%; }
 
-        /* ── Dashboard ── */
-        .panel-dashboard, .panel-proxy, .panel-files, .panel-games { background: #fff; }
-        .dash-tabs { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 16px; border-bottom: 1px solid #a7bdd5; }
-        .dash-tab {
-            position: relative; top: 1px; display: inline-flex; align-items: center; gap: 6px;
-            height: 30px; padding: 0 14px; color: #1b3b5b; font-size: 12px; font-weight: 400; cursor: pointer;
-            background: linear-gradient(180deg, #f3f8fd 0%, #dbe8f5 100%);
-            border: 1px solid #9fb6cd; border-bottom: none; border-radius: 3px 3px 0 0;
-            box-shadow: inset 0 1px 0 #fff; transition: background .12s;
-        }
-        .dash-tab i { color: #2f79bf; font-size: 11px; }
-        .dash-tab:hover { background: linear-gradient(180deg, #ffffff 0%, #e9f4fd 100%); }
-        .dash-tab[aria-selected="true"] { background: #fff; color: #062b4a; font-weight: 600; box-shadow: inset 0 2px 0 #3f8fd2; }
-        .dash-view { margin-top: 16px; }
-        .dash-home { display: grid; gap: 12px; max-width: 860px; }
-        .dash-banner {
-            padding: clamp(20px, 4vw, 30px) clamp(16px, 4vw, 28px); text-align: center;
-            background: linear-gradient(180deg, #f7fbff 0%, #e6f2fc 100%);
-            border: 1px solid #a8c4dd; border-radius: 3px;
-            box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(20, 60, 100, .08);
-        }
-        .dash-banner h2 { margin: 0; font-weight: 300; font-size: clamp(24px, 4vw, 34px); line-height: 1.15; letter-spacing: -0.01em; color: var(--win-blue-dark); }
-        .dash-banner h2 span { color: #1c7fd6; font-weight: 600; }
-        .dash-count { margin: 10px 0 0; font-family: var(--font-mono); font-size: 12px; font-weight: 400; letter-spacing: 0; color: #38546f; }
-        .dash-share { margin: 10px 0 0; font-size: 12.5px; font-weight: 400; color: #1e3a55; }
-        .dash-share a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
-        .dash-share a:hover { color: var(--link-hover); }
-        .dash-cards { display: grid; gap: 8px; }
-        .dash-card {
-            display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; text-align: left; cursor: pointer;
-            background: #fff; color: var(--ink); border: 1px solid #c3d4e5; border-radius: 3px;
-            box-shadow: 0 1px 1px rgba(20, 60, 100, .06); transition: background .12s, border-color .12s, box-shadow .12s;
-        }
-        .dash-card:hover { background: linear-gradient(180deg, #f7fcff 0%, #e4f2fd 100%); border-color: #5c9bd1; box-shadow: 0 0 0 1px rgba(92, 155, 209, .3); }
-        .dash-card:active { background: #d5eaf9; }
-        .dash-card-icon {
-            flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 16px;
-            color: #1c6cb5; background: linear-gradient(180deg, #e7f4fe 0%, #c4e2f8 100%);
-            border: 1px solid #82acd2; border-radius: 4px; box-shadow: inset 0 1px 0 #fff;
-        }
-        .dash-card-text { flex: 1; min-width: 0; display: block; }
-        .dash-card-title { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; color: #0e365b; }
-        .dash-card-sub { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: #627689; }
-        .dash-card-arrow { flex: none; color: #3b7ab5; font-size: 11px; }
-        .dash-note {
-            margin: 2px 0 0; padding: 9px 12px; font-size: 12px; font-weight: 400; color: #4d6074;
-            background: #f4f8fc; border: 1px solid #c5d6e6; border-left: 3px solid #4a9be0; border-radius: 2px;
-        }
-        .dash-foot { margin: 0; text-align: center; font-size: 11px; font-weight: 400; color: #6c7c8d; }
-        .dash-foot strong { color: #28465f; }
-        .dash-embed { margin-top: 12px; padding: 5px; overflow: hidden; background: #f2f6fa; border: 1px solid #a9bfd5; border-radius: 3px; box-shadow: inset 0 1px 0 #fff; }
-        .dash-embed iframe { display: block; width: 100%; height: 600px; border: 1px solid #b8c9da; border-radius: 2px; background: #fff; }
+        /* ── Links ── */
+        .panel-links, .panel-proxy, .panel-files, .panel-games { background: #fff; }
         .dash-links-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; font-weight: 400; color: #4b5f73; }
         .dash-link-list { display: grid; gap: 6px; }
         .dash-link {
@@ -701,7 +651,6 @@
             .btn-label-wide { display: none; }
             .toolbar { top: calc(var(--win-top) + var(--chrome-h) + 4px); }
             .tab { max-width: 140px; }
-            .dash-embed iframe { height: 430px; }
             .home-app { width: 116px; min-height: 118px; }
             .home-app i { width: 92px; height: 70px; font-size: 36px; }
             .wc.close { width: 38px; }
@@ -770,8 +719,8 @@
                 <button class="fav-btn" type="button" data-fav-tab="home"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</button>
                 <button class="fav-btn" type="button" data-fav-tab="files"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Files</button>
                 <button class="fav-btn" type="button" data-fav-tab="games"><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Games</button>
-                <button class="fav-btn" type="button" data-fav-tab="dashboard"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Dashboard</button>
                 <button class="fav-btn" type="button" data-fav-tab="proxy"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>Proxy</button>
+                <button class="fav-btn" type="button" data-fav-tab="links"><i class="fa-solid fa-link" aria-hidden="true"></i>Links</button>
             </nav>
             <div class="top-actions">
                 <a class="btn" id="repoLink" href="https://github.com/CaptainCSS/i-love-studying-v7" target="_blank" rel="noopener noreferrer">
@@ -961,12 +910,12 @@
         </div>
     </section>
 
-    <section id="panel-dashboard" class="panel panel-dashboard hidden" role="tabpanel" aria-label="Dashboard">
+    <section id="panel-links" class="panel panel-links hidden" role="tabpanel" aria-label="Links">
         <section class="hero">
             <div class="wrap">
                 <div>
-                    <h1>dashboard</h1>
-                    <p class="hero-sub">links, blog and updates · i love studying v7</p>
+                    <h1>links</h1>
+                    <p class="hero-sub">all the links from i love studying v7</p>
                 </div>
                 <div id="dashLinkBadge" class="stat hidden">
                     <strong id="dashLinkCount">0</strong><span>links</span>
@@ -976,65 +925,30 @@
 
         <main>
             <div class="wrap">
-                <div class="dash-tabs" role="tablist" aria-label="Dashboard sections">
-                    <button class="dash-tab" type="button" role="tab" data-dash-view="home" aria-selected="true"><i class="fa-solid fa-house" aria-hidden="true"></i> Home</button>
-                    <button class="dash-tab" type="button" role="tab" data-dash-view="links" aria-selected="false"><i class="fa-solid fa-link" aria-hidden="true"></i> Links</button>
-                    <button class="dash-tab" type="button" role="tab" data-dash-view="blog" aria-selected="false"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Blog</button>
+                <div id="dashLinksLoading" class="state">
+                    <div class="state-icon"><i class="fa-solid fa-spinner fa-spin"></i></div>
+                    <h3>Loading links…</h3>
+                    <p>Getting ils-links.txt from GitHub.</p>
                 </div>
-
-                <div class="dash-view" id="dashView-home">
-                    <div class="dash-home">
-                        <div class="dash-banner">
-                            <h2>i love studying <span>v7</span> ┌(・。・)┘♪</h2>
-                        </div>
-                        <div id="JFWebsiteWidget-01a11d348298700082dc38f2dfb71ddeaa57"></div>
-                    </div>
-                </div>
-
-                <div class="dash-view hidden" id="dashView-links">
-                    <div id="dashLinksLoading" class="state">
-                        <div class="state-icon"><i class="fa-solid fa-spinner fa-spin"></i></div>
-                        <h3>Loading links…</h3>
-                        <p>Getting ils-links.txt from GitHub.</p>
-                    </div>
-                    <div id="dashLinksError" class="state error hidden">
-                        <div class="state-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-                        <h3>Couldn’t load the links</h3>
-                        <p id="dashLinksErrorMsg">GitHub didn’t respond. Check your connection, then try again.</p>
-                        <div class="state-actions">
-                            <button id="dashLinksRetry" class="btn btn-primary" type="button"><i class="fa-solid fa-rotate-right"></i> Try again</button>
-                        </div>
-                    </div>
-                    <div id="dashLinksWrap" class="hidden">
-                        <div class="dash-links-bar">
-                            <span id="dashLinksLine" aria-live="polite"></span>
-                        </div>
-                        <div id="dashLinkList" class="dash-link-list"></div>
-                        <div class="games-more hidden" id="dashLinksMoreWrap">
-                            <button class="btn" id="dashLinksMoreBtn" type="button">Show more</button>
-                        </div>
+                <div id="dashLinksError" class="state error hidden">
+                    <div class="state-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <h3>Couldn’t load the links</h3>
+                    <p id="dashLinksErrorMsg">GitHub didn’t respond. Check your connection, then try again.</p>
+                    <div class="state-actions">
+                        <button id="dashLinksRetry" class="btn btn-primary" type="button"><i class="fa-solid fa-rotate-right"></i> Try again</button>
                     </div>
                 </div>
-
-                <div class="dash-view hidden" id="dashView-blog">
-                    <div class="dash-cards">
-                        <a class="dash-card" href="https://padlet.com/captain_css/captaincss-s-blog-s024p8aza8r6htjata7e" target="_blank" rel="noopener noreferrer">
-                            <span class="dash-card-icon"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
-                            <span class="dash-card-text">
-                                <span class="dash-card-title">CHECK MY BLOG FOR UPDATES!</span>
-                                <span class="dash-card-sub">padlet.com/captain_css</span>
-                            </span>
-                            <i class="fa-solid fa-arrow-up-right-from-square dash-card-arrow" aria-hidden="true"></i>
-                        </a>
+                <div id="dashLinksWrap" class="hidden">
+                    <div class="dash-links-bar">
+                        <span id="dashLinksLine" aria-live="polite"></span>
                     </div>
-                    <p class="dash-note">here is a preview, but i recommend going to the real website above.</p>
-                    <div class="dash-embed">
-                        <iframe src="https://padlet.com/embed/s024p8aza8r6htjata7e" title="CaptainCSS blog preview" loading="lazy" allow="camera;microphone;geolocation;display-capture;clipboard-write"></iframe>
+                    <div id="dashLinkList" class="dash-link-list"></div>
+                    <div class="games-more hidden" id="dashLinksMoreWrap">
+                        <button class="btn" id="dashLinksMoreBtn" type="button">Show more</button>
                     </div>
                 </div>
             </div>
         </main>
-        <script src="https://www.jotform.com/website-widgets/embed/01a11d348298700082dc38f2dfb71ddeaa57" defer></script>
     </section>
 
     <section id="panel-proxy" class="panel panel-proxy hidden" role="tabpanel" aria-label="Proxy">
@@ -1636,7 +1550,7 @@
             files: { title: 'Files', panel: 'panel-files', icon: 'fa-folder-open', closable: true, onHome: true },
             games: { title: 'Games', panel: 'panel-games', icon: 'fa-gamepad', closable: true, onHome: true },
             proxy: { title: 'Proxy', panel: 'panel-proxy', icon: 'fa-shield-halved', closable: true, onHome: true },
-            dashboard: { title: 'Dashboard', panel: 'panel-dashboard', icon: 'fa-gauge-high', closable: true, onHome: true }
+            links: { title: 'Links', panel: 'panel-links', icon: 'fa-link', closable: true, onHome: true }
         };
         let openTabs = ['home'];
         let activeTab = 'home';
@@ -1741,7 +1655,7 @@
             activeTab = id;
             renderTabs();
             if (id === 'games' && !gamesLoaded && !gamesLoading) fetchGames();
-            if (id === 'dashboard' && !dashLinksLoaded && !dashLinksBusy) fetchDashLinks();
+            if (id === 'links' && !dashLinksLoaded && !dashLinksBusy) fetchDashLinks();
         }
 
         function closeTab(id) {
@@ -1828,6 +1742,7 @@
         $('ieRefresh').addEventListener('click', () => {
             if (activeTab === 'files') fetchRepoContents();
             else if (activeTab === 'games') fetchGames();
+            else if (activeTab === 'links') fetchDashLinks();
             else if (activeTab === 'proxy') replayProxyHistory();
             else if (APPS[activeTab] && APPS[activeTab].panelDynamic) reloadGameTab(activeTab);
         });
@@ -2141,11 +2056,10 @@
                 return true;
             }
         };
-        // Dashboard
+        // Links
         const DASH_LINKS_URL = 'https://raw.githubusercontent.com/CaptainCSS/i-love-studying-v7/main/assets/ils-links.txt';
         const DASH_LINKS_URL_LOCAL = encodeURI('assets/ils-links.txt');
         const DASH_LINKS_PAGE = 60;
-        const dashViewBtns = Array.from(document.querySelectorAll('[data-dash-view]'));
         const dashLinkList = $('dashLinkList');
         const dashLinksLoading = $('dashLinksLoading');
         const dashLinksError = $('dashLinksError');
@@ -2157,15 +2071,6 @@
         let dashShown = 0;
         let dashLinksLoaded = false;
         let dashLinksBusy = false;
-
-        function showDashView(name) {
-            dashViewBtns.forEach((btn) => btn.setAttribute('aria-selected', String(btn.dataset.dashView === name)));
-            ['home', 'links', 'blog'].forEach((v) => {
-                const el = $('dashView-' + v);
-                if (el) el.classList.toggle('hidden', v !== name);
-            });
-        }
-        dashViewBtns.forEach((btn) => btn.addEventListener('click', () => showDashView(btn.dataset.dashView)));
 
         function renderDashLinks(reset) {
             if (reset) { dashLinkList.innerHTML = ''; dashShown = 0; }
