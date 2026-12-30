@@ -1,105 +1,94 @@
-/* i love studying v7 — accounts: login, register, guest, profile (stored in localStorage) */
+/* i love studying v7 — accounts: Firebase Auth (username + password) and Realtime Database profile */
 (function () {
     'use strict';
 
-    const ACCOUNTS_KEY = 'ils.auth.accounts';
-    const SESSION_KEY = 'ils.auth.session';
+    const SESSION_KEY = 'ils.auth.session';       // guest marker only
     const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
     const MAX_DISPLAY = 32;
-    const MIN_PASSWORD = 4;
+    const MIN_PASSWORD = 6;                        // Firebase Auth minimum
+    const EMAIL_DOMAIN = 'ils-account.invalid';    // usernames become <name>@ils-account.invalid
+
+    const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyCemZ5VmLvK3xVChHB42D-PEtFnUKkBnA4',
+        authDomain: 'i-love-studying.firebaseapp.com',
+        projectId: 'i-love-studying',
+        storageBucket: 'i-love-studying.firebasestorage.app',
+        messagingSenderId: '751461658923',
+        appId: '1:751461658923:web:d7f91fc9dfd4ca6541d56e',
+        databaseURL: 'https://i-love-studying-default-rtdb.firebaseio.com'
+    };
 
     const $id = (id) => document.getElementById(id);
 
-    /* ── Storage ── */
-    function loadAccounts() {
-        try {
-            const raw = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
-            if (!Array.isArray(raw)) return [];
-            return raw.filter((a) => a && typeof a.username === 'string' && typeof a.usernameLower === 'string' &&
-                typeof a.displayName === 'string' && typeof a.salt === 'string' && typeof a.hash === 'string');
-        } catch (_) { return []; }
-    }
-    function saveAccounts(list) {
-        try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); return true; } catch (_) { return false; }
-    }
-    function loadSession() {
+    /* ── Firebase init ── */
+    let auth = null, db = null, fbReady = false;
+    try {
+        if (window.firebase && firebase.initializeApp && firebase.auth && firebase.database) {
+            if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+            auth = firebase.auth();
+            db = firebase.database();
+            fbReady = true;
+        }
+    } catch (_) { fbReady = false; }
+
+    function emailFor(username) { return String(username).trim().toLowerCase() + '@' + EMAIL_DOMAIN; }
+
+    /* ── Guest marker (localStorage) ── */
+    function loadGuest() {
         try {
             const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-            if (!s || typeof s !== 'object') return null;
-            if (s.guest) return { guest: true, displayName: 'Guest', avatar: '', since: s.since || Date.now() };
-            if (typeof s.username === 'string') {
-                const acct = loadAccounts().find((a) => a.usernameLower === s.username.toLowerCase());
-                if (!acct) return null;
-                return { guest: false, username: acct.username, displayName: acct.displayName, avatar: typeof acct.avatar === 'string' ? acct.avatar : '', since: s.since || Date.now() };
-            }
-        } catch (_) {}
-        return null;
+            return !!(s && s.guest);
+        } catch (_) { return false; }
     }
-    function saveSession(session) {
+    function saveGuest(on) {
         try {
-            if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+            if (on) localStorage.setItem(SESSION_KEY, JSON.stringify({ guest: true, since: Date.now() }));
             else localStorage.removeItem(SESSION_KEY);
         } catch (_) {}
     }
 
-    /* ── Hashing ── */
-    function randomSalt() {
-        const bytes = new Uint8Array(16);
-        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
-        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    }
-    function fallbackHash(text) {
-        // Simple 64-bit-ish hash for browsers without crypto.subtle (e.g. some file:// pages).
-        let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
-        for (let i = 0; i < text.length; i++) {
-            const c = text.charCodeAt(i);
-            h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-            h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
+    /* ── Error text ── */
+    function fbErrorText(err) {
+        const code = err && err.code ? String(err.code) : '';
+        switch (code) {
+            case 'auth/email-already-in-use': return 'That username is already taken.';
+            case 'auth/user-not-found':
+            case 'auth/wrong-password':
+            case 'auth/invalid-credential':
+            case 'auth/invalid-login-credentials': return 'Wrong username or password.';
+            case 'auth/invalid-email': return 'That username cannot be used.';
+            case 'auth/weak-password': return 'Password is too weak. Use at least ' + MIN_PASSWORD + ' characters.';
+            case 'auth/too-many-requests': return 'Too many tries. Wait a minute and try again.';
+            case 'auth/network-request-failed': return 'Cannot reach the account service. Check your internet connection.';
+            case 'auth/user-disabled': return 'This account is disabled.';
+            case 'auth/requires-recent-login': return 'Log out, log in again, then change your password.';
+            case 'permission-denied': return 'The account service refused the request. Try again.';
+            default: return 'Something went wrong. Try again.';
         }
-        return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
-    }
-    function hashPassword(password, salt, algo) {
-        const text = salt + ':' + password;
-        if (algo !== 'fallback' && window.crypto && crypto.subtle && crypto.subtle.digest) {
-            return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then((buf) => {
-                return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
-            }).catch(() => ({ hash: fallbackHash(text), algo: 'fallback' }));
-        }
-        return Promise.resolve({ hash: fallbackHash(text), algo: 'fallback' });
-    }
-    function digest(password, salt, algo) {
-        return hashPassword(password, salt, algo).then((res) => {
-            return typeof res === 'string' ? { hash: res, algo: 'sha256' } : res;
-        });
     }
 
     /* ── Current session ── */
-    let session = loadSession();
+    let session = null;
     const listeners = [];
     function emit() {
         listeners.forEach((fn) => { try { fn(session); } catch (_) {} });
     }
     function setSession(next) {
         session = next;
-        saveSession(next);
         renderAccountUI();
         emit();
     }
 
     /* ── Validation ── */
-    function validateUsername(value, accounts, skipLower) {
-        const u = String(value || '').trim();
+    function validateUsername(value) {
+        const raw = String(value || '');
+        const u = raw.trim();
         if (!u) return { error: 'Enter a username.' };
-        if (/\s/.test(value)) return { error: 'Usernames cannot have spaces.' };
+        if (/\s/.test(raw)) return { error: 'Usernames cannot have spaces.' };
         if (u.length < 3) return { error: 'Username must be at least 3 characters.' };
         if (u.length > 20) return { error: 'Username must be 20 characters or less.' };
         if (!USERNAME_RE.test(u)) return { error: 'Username can only use letters, numbers, dot, dash and underscore.' };
-        const lower = u.toLowerCase();
-        if (lower !== skipLower && accounts.some((a) => a.usernameLower === lower)) {
-            return { error: 'That username is already taken.' };
-        }
-        return { username: u, lower };
+        return { username: u, lower: u.toLowerCase() };
     }
     function validateDisplayName(value) {
         const d = String(value || '').trim().replace(/\s+/g, ' ');
@@ -119,12 +108,12 @@
 
     function setTab(which) {
         const reg = which === 'register';
-        tabLogin.setAttribute('aria-selected', String(!reg));
-        tabRegister.setAttribute('aria-selected', String(reg));
-        loginForm.classList.toggle('hidden', reg);
-        registerForm.classList.toggle('hidden', !reg);
-        loginError.textContent = '';
-        registerError.textContent = '';
+        if (tabLogin) tabLogin.setAttribute('aria-selected', String(!reg));
+        if (tabRegister) tabRegister.setAttribute('aria-selected', String(reg));
+        if (loginForm) loginForm.classList.toggle('hidden', reg);
+        if (registerForm) registerForm.classList.toggle('hidden', !reg);
+        if (loginError) loginError.textContent = '';
+        if (registerError) registerError.textContent = '';
         const first = reg ? $id('regUsername') : $id('loginUsername');
         if (first && gate && !gate.classList.contains('hidden')) {
             try { first.focus(); } catch (_) {}
@@ -139,62 +128,129 @@
         if (gate) gate.classList.add('hidden');
     }
 
+    /* ── Profile in Realtime Database: users/{uid} = { username, displayName, avatar } ── */
+    function profileRef(uid) { return db.ref('users/' + uid); }
+
+    async function loadProfile(user) {
+        const fallbackName = (user.email || '').split('@')[0] || 'User';
+        let data = null;
+        try {
+            const snap = await profileRef(user.uid).once('value');
+            data = snap.val();
+        } catch (_) { data = null; }
+        if (data && typeof data !== 'object') data = null;
+        if (!data) {
+            data = { username: fallbackName, displayName: fallbackName, avatar: '' };
+            try { await profileRef(user.uid).set(data); } catch (_) {}
+        }
+        return {
+            guest: false,
+            uid: user.uid,
+            username: typeof data.username === 'string' && data.username ? data.username : fallbackName,
+            displayName: typeof data.displayName === 'string' && data.displayName ? data.displayName : fallbackName,
+            avatar: typeof data.avatar === 'string' ? data.avatar : '',
+            since: Date.now()
+        };
+    }
+
+    let authBusy = false;
+    let registering = false;
+    async function handleAuthUser(user) {
+        if (user && registering) return; // doRegister writes the profile itself
+        if (user) {
+            const profile = await loadProfile(user);
+            saveGuest(false);
+            setSession(profile);
+            hideGate();
+        } else if (loadGuest()) {
+            setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
+            hideGate();
+        } else {
+            setSession(null);
+            showGate('login');
+        }
+    }
+
+    function setBusy(on) {
+        authBusy = on;
+        ['authLoginBtn', 'authRegisterBtn'].forEach((id) => {
+            const b = $id(id);
+            if (b) b.disabled = on;
+        });
+    }
+
     async function doLogin(e) {
         e.preventDefault();
+        if (authBusy) return;
         loginError.textContent = '';
         const username = $id('loginUsername').value;
         const password = $id('loginPassword').value;
         if (/\s/.test(username)) { loginError.textContent = 'Usernames cannot have spaces.'; return; }
-        const accounts = loadAccounts();
-        const acct = accounts.find((a) => a.usernameLower === username.trim().toLowerCase());
-        if (!acct) { loginError.textContent = 'No account found with that username.'; return; }
+        const uv = validateUsername(username);
+        if (uv.error) { loginError.textContent = uv.error; return; }
         if (!password) { loginError.textContent = 'Enter your password.'; return; }
-        const res = await digest(password, acct.salt, acct.algo);
-        if (res.hash !== acct.hash) { loginError.textContent = 'Wrong password.'; return; }
-        loginForm.reset();
-        setSession({ guest: false, username: acct.username, displayName: acct.displayName, avatar: typeof acct.avatar === 'string' ? acct.avatar : '', since: Date.now() });
-        hideGate();
+        if (!fbReady) { loginError.textContent = 'Cannot reach the account service. Check your internet connection and reload.'; return; }
+        setBusy(true);
+        try {
+            saveGuest(false);
+            await auth.signInWithEmailAndPassword(emailFor(uv.username), password);
+            loginForm.reset();
+        } catch (err) {
+            loginError.textContent = fbErrorText(err);
+        } finally {
+            setBusy(false);
+        }
     }
 
     async function doRegister(e) {
         e.preventDefault();
+        if (authBusy) return;
         registerError.textContent = '';
         const rawUsername = $id('regUsername').value;
         const rawDisplay = $id('regDisplay').value;
         const password = $id('regPassword').value;
         const confirm = $id('regPassword2').value;
 
-        const accounts = loadAccounts();
-        const uv = validateUsername(rawUsername, accounts);
+        const uv = validateUsername(rawUsername);
         if (uv.error) { registerError.textContent = uv.error; return; }
         const dv = validateDisplayName(rawDisplay);
         if (dv.error) { registerError.textContent = dv.error; return; }
         if (password.length < MIN_PASSWORD) { registerError.textContent = 'Password must be at least ' + MIN_PASSWORD + ' characters.'; return; }
         if (password !== confirm) { registerError.textContent = 'Passwords do not match.'; return; }
+        if (!fbReady) { registerError.textContent = 'Cannot reach the account service. Check your internet connection and reload.'; return; }
 
-        const salt = randomSalt();
-        const res = await digest(password, salt, 'sha256');
-        // Re-read in case another tab changed the list while hashing.
-        const fresh = loadAccounts();
-        const uv2 = validateUsername(rawUsername, fresh);
-        if (uv2.error) { registerError.textContent = uv2.error; return; }
-        const acct = {
-            username: uv2.username,
-            usernameLower: uv2.lower,
-            displayName: dv.displayName,
-            salt,
-            hash: res.hash,
-            algo: res.algo,
-            created: Date.now()
-        };
-        fresh.push(acct);
-        if (!saveAccounts(fresh)) { registerError.textContent = 'Could not save the account in this browser.'; return; }
-        registerForm.reset();
-        setSession({ guest: false, username: acct.username, displayName: acct.displayName, avatar: '', since: Date.now() });
-        hideGate();
+        setBusy(true);
+        registering = true;
+        try {
+            saveGuest(false);
+            const cred = await auth.createUserWithEmailAndPassword(emailFor(uv.username), password);
+            const user = cred.user;
+            try { await user.updateProfile({ displayName: dv.displayName }); } catch (_) {}
+            await profileRef(user.uid).set({
+                username: uv.username,
+                displayName: dv.displayName,
+                avatar: ''
+            });
+            registerForm.reset();
+            setSession({
+                guest: false,
+                uid: user.uid,
+                username: uv.username,
+                displayName: dv.displayName,
+                avatar: '',
+                since: Date.now()
+            });
+            hideGate();
+        } catch (err) {
+            registerError.textContent = fbErrorText(err);
+        } finally {
+            registering = false;
+            setBusy(false);
+        }
     }
 
     function continueAsGuest() {
+        saveGuest(true);
         setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
         hideGate();
     }
@@ -217,6 +273,7 @@
     const accountNewPassword2 = $id('accountNewPassword2');
     const accountSignInGuest = $id('accountSignInGuest');
     let pendingAvatar = '';
+    let profileBusy = false;
 
     function renderAccountUI() {
         const label = session ? (session.guest ? 'Guest' : session.displayName) : 'Sign in';
@@ -301,6 +358,7 @@
 
     async function saveProfile(e) {
         e.preventDefault();
+        if (profileBusy) return;
         accountError.textContent = '';
         if (!session) return;
         if (session.guest) { closeAccountDialog(); showGate('login'); return; }
@@ -312,37 +370,70 @@
         const newPw2 = accountNewPassword2 ? accountNewPassword2.value : '';
         const wantsPasswordChange = !!(oldPw || newPw || newPw2);
 
-        const accounts = loadAccounts();
-        const acct = accounts.find((a) => a.usernameLower === session.username.toLowerCase());
-        if (!acct) { accountError.textContent = 'Account not found.'; return; }
-
-        let newSalt = null, newHash = null, newAlgo = null;
         if (wantsPasswordChange) {
             if (!oldPw) { accountError.textContent = 'Enter your current password to change it.'; return; }
-            const oldRes = await digest(oldPw, acct.salt, acct.algo);
-            if (oldRes.hash !== acct.hash) { accountError.textContent = 'Your current password is wrong.'; return; }
             if (newPw.length < MIN_PASSWORD) { accountError.textContent = 'New password must be at least ' + MIN_PASSWORD + ' characters.'; return; }
             if (newPw !== newPw2) { accountError.textContent = 'New passwords do not match.'; return; }
-            newSalt = randomSalt();
-            const res = await digest(newPw, newSalt, 'sha256');
-            newHash = res.hash; newAlgo = res.algo;
         }
-
-        acct.displayName = dv.displayName;
-        acct.avatar = pendingAvatar || '';
-        if (wantsPasswordChange) {
-            acct.salt = newSalt; acct.hash = newHash; acct.algo = newAlgo;
-        }
-        if (!saveAccounts(accounts)) {
-            accountError.textContent = 'Could not save the changes in this browser. The picture may be too large.';
+        if (!fbReady || !auth.currentUser) {
+            accountError.textContent = 'Cannot reach the account service. Check your internet connection.';
             return;
         }
-        setSession({ guest: false, username: acct.username, displayName: acct.displayName, avatar: acct.avatar, since: session.since });
-        closeAccountDialog();
-        if (window.OS && OS.util && OS.util.notify) OS.util.notify('Account updated', 'ok');
+
+        profileBusy = true;
+        const saveBtn = $id('accountSave');
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+            const user = auth.currentUser;
+            if (wantsPasswordChange) {
+                const cred = firebase.auth.EmailAuthProvider.credential(user.email, oldPw);
+                try {
+                    await user.reauthenticateWithCredential(cred);
+                } catch (err) {
+                    const code = err && err.code ? err.code : '';
+                    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+                        accountError.textContent = 'Your current password is wrong.';
+                    } else {
+                        accountError.textContent = fbErrorText(err);
+                    }
+                    return;
+                }
+                try {
+                    await user.updatePassword(newPw);
+                } catch (err) {
+                    accountError.textContent = fbErrorText(err);
+                    return;
+                }
+            }
+            await profileRef(user.uid).update({
+                username: session.username,
+                displayName: dv.displayName,
+                avatar: pendingAvatar || ''
+            });
+
+            setSession({
+                guest: false,
+                uid: user.uid,
+                username: session.username,
+                displayName: dv.displayName,
+                avatar: pendingAvatar || '',
+                since: session.since
+            });
+            closeAccountDialog();
+            if (window.OS && OS.util && OS.util.notify) OS.util.notify('Account updated', 'ok');
+        } catch (err) {
+            accountError.textContent = fbErrorText(err);
+        } finally {
+            profileBusy = false;
+            if (saveBtn) saveBtn.disabled = false;
+        }
     }
 
     function signOut() {
+        saveGuest(false);
+        if (fbReady && auth && auth.currentUser) {
+            auth.signOut().catch(() => {});
+        }
         setSession(null);
         closeAccountDialog();
         showGate('login');
@@ -392,17 +483,39 @@
         });
     }
 
-    // Keep login state in sync when another tab signs in or out.
+    // Keep guest state in sync when another tab continues as guest or logs out.
     window.addEventListener('storage', (e) => {
-        if (e.key !== SESSION_KEY && e.key !== ACCOUNTS_KEY) return;
-        session = loadSession();
-        renderAccountUI();
-        if (session) hideGate(); else showGate('login');
-        emit();
+        if (e.key !== SESSION_KEY) return;
+        if (auth && auth.currentUser) return;
+        if (loadGuest()) {
+            setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
+            hideGate();
+        } else {
+            setSession(null);
+            showGate('login');
+        }
     });
 
+    /* ── Boot ── */
     renderAccountUI();
-    if (session) hideGate(); else showGate('login');
+    if (gate) {
+        if (fbReady) {
+            // Wait for Firebase to restore the saved login. If it fails, show the gate.
+            auth.onAuthStateChanged((user) => { handleAuthUser(user).catch(() => { setSession(null); showGate('login'); }); });
+            setTimeout(() => {
+                if (!session && gate && !gate.classList.contains('hidden')) {
+                    // Still waiting for Firebase on a slow network; keep the gate up.
+                }
+            }, 0);
+        } else if (loadGuest()) {
+            setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
+            hideGate();
+        } else {
+            showGate('login');
+            if (registerError) registerError.textContent = '';
+            if (loginError) loginError.textContent = 'Cannot reach the account service. Check your internet connection, or continue as guest.';
+        }
+    }
 
     window.OS = window.OS || {};
     window.OS.auth = {
