@@ -166,7 +166,7 @@
             '<div class="tm-stat"><span>Memory</span><b data-el="tm-mem-pct">0%</b></div>' +
             '<div class="tm-stat"><span>Processes</span><b data-el="tm-procs">0</b></div>' +
             '<div class="tm-sys"><strong>System</strong><br>ILS Desktop · i love studying v7<br><br>' +
-            '<strong>User</strong><br>ILS User<br><br><strong>Uptime</strong><br><span data-el="tm-uptime">0:00:00</span><br><br>' +
+            '<strong>User</strong><br><span data-el="tm-user">' + escHtml((window.OS && OS.auth && OS.auth.getUser() && (OS.auth.getUser().displayName || OS.auth.getUser().username)) || 'ILS User') + '</span><br><br><strong>Uptime</strong><br><span data-el="tm-uptime">0:00:00</span><br><br>' +
             '<strong>Windows open</strong><br><span data-el="tm-wincount">0</span></div>' +
             '</div></div>';
         root.append(menu, tabs, appsPane, perfPane);

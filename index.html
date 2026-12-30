@@ -664,6 +664,60 @@
 </head>
 <body class="os-body">
 
+    <div id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <div class="auth-window">
+            <div class="auth-caption">
+                <span><i class="fa-solid fa-user-lock" aria-hidden="true"></i></span>
+                <span>i love studying — Account</span>
+            </div>
+            <div class="auth-body">
+                <h1 id="authTitle" class="auth-title">i love <span>studying</span></h1>
+                <p class="auth-sub">Sign in to your account, create one, or continue as a guest.</p>
+
+                <div class="auth-tabs" role="tablist" aria-label="Account">
+                    <button id="authTabLogin" class="auth-tab" type="button" role="tab" aria-selected="true">Log in</button>
+                    <button id="authTabRegister" class="auth-tab" type="button" role="tab" aria-selected="false">Register</button>
+                </div>
+
+                <form id="authLoginForm" class="auth-form" novalidate>
+                    <label class="field">Username
+                        <input id="loginUsername" type="text" autocomplete="username" spellcheck="false" placeholder="your username">
+                    </label>
+                    <label class="field">Password
+                        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="your password">
+                    </label>
+                    <p id="authLoginError" class="form-error" role="alert"></p>
+                    <div class="auth-actions">
+                        <button type="submit" class="btn btn-primary">Log in</button>
+                    </div>
+                </form>
+
+                <form id="authRegisterForm" class="auth-form hidden" novalidate>
+                    <label class="field">Username
+                        <input id="regUsername" type="text" autocomplete="username" spellcheck="false" placeholder="no spaces, unique">
+                    </label>
+                    <label class="field">Display name
+                        <input id="regDisplay" type="text" autocomplete="nickname" placeholder="the name others see">
+                    </label>
+                    <label class="field">Password
+                        <input id="regPassword" type="password" autocomplete="new-password" placeholder="at least 4 characters">
+                    </label>
+                    <label class="field">Confirm password
+                        <input id="regPassword2" type="password" autocomplete="new-password" placeholder="type it again">
+                    </label>
+                    <p id="authRegisterError" class="form-error" role="alert"></p>
+                    <div class="auth-actions">
+                        <button type="submit" class="btn btn-primary">Create account</button>
+                    </div>
+                </form>
+
+                <div class="auth-guest">
+                    <button id="authGuestBtn" class="btn btn-ghost" type="button">Continue as guest</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="osDesktop" class="os-desktop">
         <div id="osIcons" class="os-icons" aria-label="Desktop icons"></div>
         <div id="osWidgets" class="os-widgets" aria-label="Desktop widgets"></div>
@@ -723,6 +777,9 @@
                 <button class="fav-btn" type="button" data-fav-tab="links"><i class="fa-solid fa-link" aria-hidden="true"></i>Links</button>
             </nav>
             <div class="top-actions">
+                <button class="btn" id="accountBtn" type="button" title="Account">
+                    <i class="fa-solid fa-user" aria-hidden="true"></i><span id="accountBtnLabel">Guest</span>
+                </button>
                 <a class="btn" id="repoLink" href="https://github.com/CaptainCSS/i-love-studying-v7" target="_blank" rel="noopener noreferrer">
                     <i class="fa-brands fa-github"></i><span class="btn-label-wide">Repo</span>
                 </a>
@@ -1008,6 +1065,46 @@
             <div class="dialog-actions">
                 <button type="button" class="btn" id="srcCancel">Cancel</button>
                 <button type="submit" class="btn btn-primary">Load files</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountDlgTitle">
+        <h3 id="accountDlgTitle">Account</h3>
+        <form id="accountForm" novalidate>
+            <p id="accountWho" class="account-who"></p>
+            <p id="accountGuestNote" class="account-guest-note hidden">You are using a guest session. Sign in or register to set a profile picture, display name and password.</p>
+            <div id="accountEditFields">
+                <div class="account-avatar-row">
+                    <div id="accountAvatar" class="account-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></div>
+                    <div class="account-avatar-btns">
+                        <button type="button" class="btn" id="accountAvatarPick">Choose picture</button>
+                        <button type="button" class="btn btn-ghost" id="accountAvatarClear">Remove picture</button>
+                        <input id="accountAvatarInput" type="file" accept="image/*" class="hidden">
+                    </div>
+                </div>
+                <label class="field">Display name
+                    <input id="accountDisplay" type="text" autocomplete="nickname" maxlength="32">
+                </label>
+                <div class="account-section">Change password <span>(leave blank to keep the current one)</span></div>
+                <label class="field">Current password
+                    <input id="accountOldPassword" type="password" autocomplete="current-password" placeholder="your current password">
+                </label>
+                <label class="field">New password
+                    <input id="accountNewPassword" type="password" autocomplete="new-password" placeholder="at least 4 characters">
+                </label>
+                <label class="field">Confirm new password
+                    <input id="accountNewPassword2" type="password" autocomplete="new-password" placeholder="type it again">
+                </label>
+            </div>
+            <p id="accountError" class="form-error" role="alert"></p>
+            <div class="dialog-actions account-actions">
+                <button type="button" class="btn" id="accountSignInGuest">Log in</button>
+                <button type="button" class="btn" id="accountSignOut">Sign out</button>
+                <span class="account-actions-right">
+                    <button type="button" class="btn" id="accountClose">Close</button>
+                    <button type="submit" class="btn btn-primary" id="accountSave">Save</button>
+                </span>
             </div>
         </form>
     </dialog>
@@ -3539,6 +3636,7 @@
         });
     })();
     </script>
+    <script src="os-auth.js"></script>
     <script src="os-core.js"></script>
     <script src="os-apps1.js"></script>
     <script src="os-apps2.js"></script>

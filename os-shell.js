@@ -645,7 +645,7 @@
             '<div class="sm-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="smSearch" type="text" placeholder="Search programs and files" aria-label="Search programs" autocomplete="off"></div>' +
             '</div>' +
             '<div class="sm-right">' +
-            '<div class="sm-user"><div class="sm-avatar"><i class="fa-solid fa-user"></i></div><div class="sm-uname">ILS User</div></div>' +
+            '<button class="sm-user" id="smUserBtn" type="button" title="Account settings"><div class="sm-avatar" id="smAvatar"><i class="fa-solid fa-user"></i></div><div class="sm-uname" id="smUname">ILS User</div></button>' +
             '<div class="sm-links" id="smLinks"></div>' +
             '<div class="sm-bottom">' +
             '<button class="sm-power" id="smPower" type="button"><i class="fa-solid fa-power-off"></i><span>Shut down</span></button>' +
@@ -653,6 +653,36 @@
             '</div></div>';
         desktop.appendChild(startMenuEl);
 
+        function updateStartUser() {
+            const nameEl = $id('smUname');
+            const avEl = $id('smAvatar');
+            if (!nameEl || !avEl) return;
+            const u = OS.auth && OS.auth.getUser ? OS.auth.getUser() : null;
+            const signedIn = !!(u && !u.guest);
+            nameEl.textContent = signedIn ? (u.displayName || u.username) : 'Guest';
+            const url = signedIn && u.avatar ? u.avatar : '';
+            avEl.textContent = '';
+            if (url) {
+                const img = document.createElement('img');
+                img.alt = '';
+                img.src = url;
+                avEl.appendChild(img);
+            } else {
+                const i = document.createElement('i');
+                i.className = 'fa-solid fa-user';
+                avEl.appendChild(i);
+            }
+            const btn = $id('smUserBtn');
+            if (btn) btn.title = signedIn ? ('Account: @' + u.username) : 'Account';
+        }
+        updateStartUser();
+        if (OS.auth && OS.auth.onChange) OS.auth.onChange(updateStartUser);
+
+        const userBtn = $id('smUserBtn');
+        if (userBtn) userBtn.addEventListener('click', () => {
+            closeStart();
+            if (OS.auth && OS.auth.openAccount) OS.auth.openAccount();
+        });
         const linksEl = $id('smLinks');
         linksEl.innerHTML = START_RIGHT.map((it, i) => it.sep ? '<div class="sm-sep"></div>' : '<button class="sm-link" type="button" data-right="' + i + '">' + escHtml(it.label) + '</button>').join('');
         linksEl.addEventListener('click', (e) => {
