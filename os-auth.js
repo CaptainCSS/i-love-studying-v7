@@ -7,6 +7,9 @@
     const MAX_DISPLAY = 32;
     const MIN_PASSWORD = 6;                        // Firebase Auth minimum
     const EMAIL_DOMAIN = 'ils-account.invalid';    // usernames become <name>@ils-account.invalid
+    const TEST_KEY = 'ils.auth.test';              // hardcoded test account marker
+    const TEST_USER = 'user';
+    const TEST_PASSWORD = 'admin';
 
     const FIREBASE_CONFIG = {
         apiKey: 'AIzaSyCemZ5VmLvK3xVChHB42D-PEtFnUKkBnA4',
@@ -45,6 +48,20 @@
             if (on) localStorage.setItem(SESSION_KEY, JSON.stringify({ guest: true, since: Date.now() }));
             else localStorage.removeItem(SESSION_KEY);
         } catch (_) {}
+    }
+
+    /* ── Hardcoded test account (localStorage) ── */
+    function loadTest() {
+        try { return localStorage.getItem(TEST_KEY) === '1'; } catch (_) { return false; }
+    }
+    function saveTest(on) {
+        try {
+            if (on) localStorage.setItem(TEST_KEY, '1');
+            else localStorage.removeItem(TEST_KEY);
+        } catch (_) {}
+    }
+    function testSession() {
+        return { guest: false, test: true, uid: 'test-user', username: TEST_USER, displayName: 'Test User', avatar: '', since: Date.now() };
     }
 
     /* ── Error text ── */
@@ -162,6 +179,9 @@
             saveGuest(false);
             setSession(profile);
             hideGate();
+        } else if (loadTest()) {
+            setSession(testSession());
+            hideGate();
         } else if (loadGuest()) {
             setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
             hideGate();
@@ -189,6 +209,14 @@
         const uv = validateUsername(username);
         if (uv.error) { loginError.textContent = uv.error; return; }
         if (!password) { loginError.textContent = 'Enter your password.'; return; }
+        if (uv.lower === TEST_USER && password === TEST_PASSWORD) {
+            saveGuest(false);
+            saveTest(true);
+            setSession(testSession());
+            loginForm.reset();
+            hideGate();
+            return;
+        }
         if (!fbReady) { loginError.textContent = 'Cannot reach the account service. Check your internet connection and reload.'; return; }
         setBusy(true);
         try {
@@ -272,6 +300,7 @@
     const accountNewPassword = $id('accountNewPassword');
     const accountNewPassword2 = $id('accountNewPassword2');
     const accountSignInGuest = $id('accountSignInGuest');
+    const formHome = accountDialog; // the account dialog is the form's home spot
     let pendingAvatar = '';
     let profileBusy = false;
 
@@ -296,11 +325,18 @@
         }
     }
 
-    function openAccountDialog() {
-        if (!accountDialog) return;
+    /* Fill the account form with the current session. The form is shared by
+       the account dialog and the Settings app window. */
+    function fillAccountForm() {
+        if (!accountForm) return;
         accountError.textContent = '';
         if (!session) {
-            showGate('login');
+            accountWho.textContent = 'You are not signed in.';
+            accountGuestNote.classList.add('hidden');
+            accountEditFields.classList.add('hidden');
+            $id('accountSave').classList.add('hidden');
+            $id('accountSignOut').classList.add('hidden');
+            if (accountSignInGuest) accountSignInGuest.style.display = 'none';
             return;
         }
         [accountOldPassword, accountNewPassword, accountNewPassword2].forEach((el) => { if (el) el.value = ''; });
@@ -315,6 +351,33 @@
         pendingAvatar = guest ? '' : (session.avatar || '');
         renderAvatarPreview(pendingAvatar);
         accountDisplay.value = guest ? '' : session.displayName;
+    }
+
+    /* Move the account form into a container (the Settings window). Returns
+       refresh and detach helpers, or null when the form is missing. */
+    function attachAccountForm(container) {
+        if (!accountForm || !container) return null;
+        container.appendChild(accountForm);
+        fillAccountForm();
+        return {
+            refresh: fillAccountForm,
+            detach() { if (formHome && accountForm.parentNode !== formHome) formHome.appendChild(accountForm); }
+        };
+    }
+
+    function openAccountDialog() {
+        if (!accountDialog) return;
+        if (!session) {
+            showGate('login');
+            return;
+        }
+        // If Settings is open, the form lives in that window. Show it instead.
+        if (window.OS && window.OS.WM && typeof window.OS.WM.isOpen === 'function' && window.OS.WM.isOpen('settings')) {
+            window.OS.WM.restore('settings');
+            return;
+        }
+        if (accountForm && formHome && accountForm.parentNode !== formHome) formHome.appendChild(accountForm);
+        fillAccountForm();
         if (typeof accountDialog.showModal === 'function') accountDialog.showModal();
         else accountDialog.setAttribute('open', '');
     }
@@ -369,6 +432,14 @@
         const newPw = accountNewPassword ? accountNewPassword.value : '';
         const newPw2 = accountNewPassword2 ? accountNewPassword2.value : '';
         const wantsPasswordChange = !!(oldPw || newPw || newPw2);
+
+        if (session.test) {
+            if (wantsPasswordChange) { accountError.textContent = 'Password change is not available for the test account.'; return; }
+            setSession(Object.assign({}, session, { displayName: dv.displayName, avatar: pendingAvatar || '' }));
+            closeAccountDialog();
+            if (window.OS && OS.util && OS.util.notify) OS.util.notify('Account updated', 'ok');
+            return;
+        }
 
         if (wantsPasswordChange) {
             if (!oldPw) { accountError.textContent = 'Enter your current password to change it.'; return; }
@@ -431,6 +502,7 @@
 
     function signOut() {
         saveGuest(false);
+        saveTest(false);
         if (fbReady && auth && auth.currentUser) {
             auth.signOut().catch(() => {});
         }
@@ -507,6 +579,9 @@
                     // Still waiting for Firebase on a slow network; keep the gate up.
                 }
             }, 0);
+        } else if (loadTest()) {
+            setSession(testSession());
+            hideGate();
         } else if (loadGuest()) {
             setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
             hideGate();
@@ -524,6 +599,11 @@
         signOut,
         showGate,
         openAccount: openAccountDialog,
-        onChange: (fn) => { if (typeof fn === 'function') listeners.push(fn); }
+        attachAccountForm,
+        onChange: (fn) => {
+            if (typeof fn !== 'function') return () => {};
+            listeners.push(fn);
+            return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
+        }
     };
 })();

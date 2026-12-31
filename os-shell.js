@@ -12,6 +12,10 @@
     let contextMenuEl = null, powerEl = null, peekIds = null;
     let wgWeather = null, wgClock = null, wgDate = null, wgDigital = null, wgTimer = null, wgCpu = null, wgMem = null;
 
+    /* Removed apps (Files) show only when the Preferences setting is on. */
+    function oldAppsOn() { return !!(OS.prefs && OS.prefs.get('oldApps')); }
+    function isOldApp(key) { return key === 'files'; }
+
     const ORB_SVG =
         '<svg class="orb" viewBox="0 0 44 44" aria-hidden="true">' +
         '<defs><radialGradient id="orbg" cx="36%" cy="24%" r="82%"><stop offset="0" stop-color="#a9e2ff"/><stop offset=".42" stop-color="#2f88dc"/><stop offset="1" stop-color="#0a3b80"/></radialGradient></defs>' +
@@ -43,6 +47,7 @@
         { key: 'cmd', label: 'Command Prompt', type: 'app' },
         { key: 'weather', label: 'Weather', type: 'app' },
         { key: 'recycle', label: 'Recycle Bin', type: 'app' },
+        { key: 'settings', label: 'Settings', type: 'app' },
         { key: 'wikipedia', label: 'Wikipedia', type: 'proxy', url: 'https://en.wikipedia.org/' },
         { key: 'google', label: 'Google', type: 'proxy', url: 'https://www.google.com/' },
         { key: 'youtube', label: 'YouTube', type: 'proxy', url: 'https://www.youtube.com/' },
@@ -126,7 +131,7 @@
         return DESKTOP_ICONS.find((d) => d.key === key);
     }
     function renderIcons() {
-        iconsEl.innerHTML = DESKTOP_ICONS.map((d) => {
+        iconsEl.innerHTML = DESKTOP_ICONS.filter((d) => oldAppsOn() || !isOldApp(d.key)).map((d) => {
             const lk = OS.LOOK[d.key];
             return '<button class="os-icon" type="button" data-icon="' + d.key + '" title="Open ' + escHtml(d.label) + '">' +
                 '<span class="os-icon-art" style="' + iconStyle(lk) + '"><i class="' + lk.icon + '" aria-hidden="true"></i></span>' +
@@ -486,7 +491,7 @@
         return '<button class="' + cls.join(' ') + '" type="button" data-task="' + escHtml(d.key) + '" title="' + escHtml(d.title) + '">' +
             '<span class="t-ic" style="' + iconStyle(lk) + '"><i class="' + lk.icon + '"></i></span>' + label + '</button>';
     }
-    const TASK_PINNED = ['ie', 'tab:proxy', 'tab:games', 'tab:files', 'tab:links'];
+    const TASK_PINNED = ['ie', 'tab:proxy', 'tab:games', 'tab:files', 'tab:links', 'settings'];
     const TASK_TAB_LABELS = { proxy: 'Proxy', games: 'Games', files: 'Files', links: 'Links' };
     function currentIETab() {
         try { return typeof activeTab !== 'undefined' ? activeTab : ''; } catch (_) { return ''; }
@@ -535,6 +540,7 @@
         if (!taskAppsEl) return;
         const list = [];
         for (const p of TASK_PINNED) {
+            if (p === 'tab:files' && !oldAppsOn()) continue;
             if (p.indexOf('tab:') === 0) {
                 const tab = p.slice(4);
                 list.push({ key: 'pin:' + p, look: OS.LOOK[tab], title: TASK_TAB_LABELS[tab] || tab, pinnedOnly: true, active: WM.activeId === 'ie' && currentIETab() === tab });
@@ -582,16 +588,17 @@
         taskmgr: { label: 'Task Manager', look: 'taskmgr', run: () => WM.open('taskmgr') },
         cmd: { label: 'Command Prompt', look: 'cmd', run: () => WM.open('cmd') },
         recycle: { label: 'Recycle Bin', look: 'recycle', run: () => WM.open('recycle') },
+        settings: { label: 'Settings', look: 'settings', run: () => WM.open('settings') },
         wikipedia: { label: 'Wikipedia', look: 'wikipedia', run: () => proxyGo('https://en.wikipedia.org/') },
         google: { label: 'Google', look: 'google', run: () => proxyGo('https://www.google.com/') },
         youtube: { label: 'YouTube', look: 'youtube', run: () => proxyGo('https://www.youtube.com/') },
         reddit: { label: 'Reddit', look: 'reddit', run: () => proxyGo('https://www.reddit.com/') }
     };
-    const START_DEFAULT = ['getting', 'files', 'games', 'proxy', 'links', 'calculator', 'notepad', 'paint', 'clock', 'timer', 'weather'];
+    const START_DEFAULT = ['getting', 'files', 'games', 'proxy', 'links', 'calculator', 'notepad', 'paint', 'clock', 'timer', 'weather', 'settings'];
     const START_GROUPS = [
         { name: 'Accessories', keys: ['calculator', 'notepad', 'paint', 'cmd', 'clock', 'calendar', 'timer', 'weather'] },
         { name: 'Games', keys: ['minesweeper', 'games'] },
-        { name: 'System', keys: ['taskmgr', 'recycle', 'files'] },
+        { name: 'System', keys: ['taskmgr', 'settings', 'recycle', 'files'] },
         { name: 'Internet', keys: ['ie', 'proxy', 'links', 'wikipedia', 'google', 'youtube', 'reddit'] }
     ];
     const START_RIGHT = [
@@ -601,7 +608,7 @@
         { label: 'Pictures', run: () => WM.open('paint') },
         { label: 'Music', run: () => WM.openIE('games') },
         { sep: true },
-        { label: 'Computer', run: () => WM.openIE('files') },
+        { label: 'Computer', oldApp: 'files', run: () => WM.openIE('files') },
         { label: 'Control Panel', run: () => WM.open('taskmgr') },
         { label: 'Devices and Printers', run: () => WM.open('recycle') },
         { label: 'Help and Support', run: () => WM.openIE('home') }
@@ -615,8 +622,9 @@
         const inp = $id('smSearch'), programs = $id('smPrograms'), allWrap = $id('smAllWrap'), allBtn = $id('smAllBtn');
         if (!programs) return;
         const q = inp ? inp.value.trim().toLowerCase() : '';
+        const visible = (k) => oldAppsOn() || !isOldApp(k);
         if (q) {
-            const matches = Object.keys(PROGRAM_DEFS).filter((k) => PROGRAM_DEFS[k].label.toLowerCase().includes(q));
+            const matches = Object.keys(PROGRAM_DEFS).filter((k) => visible(k) && PROGRAM_DEFS[k].label.toLowerCase().includes(q));
             programs.innerHTML = matches.length ? matches.map(progBtnHtml).join('') : '<div class="sm-empty">No items match your search.</div>';
             allWrap.classList.add('hidden');
             return;
@@ -624,10 +632,10 @@
         allWrap.classList.remove('hidden');
         if (startMode === 'all') {
             programs.innerHTML = START_GROUPS.map((g) =>
-                '<div class="sm-group">' + escHtml(g.name) + '</div>' + g.keys.map(progBtnHtml).join('')).join('');
+                '<div class="sm-group">' + escHtml(g.name) + '</div>' + g.keys.filter(visible).map(progBtnHtml).join('')).join('');
             allBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i><span>Back</span>';
         } else {
-            programs.innerHTML = START_DEFAULT.map(progBtnHtml).join('');
+            programs.innerHTML = START_DEFAULT.filter(visible).map(progBtnHtml).join('');
             allBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i><span>All Programs</span>';
         }
         programs.scrollTop = 0;
@@ -684,7 +692,14 @@
             if (OS.auth && OS.auth.openAccount) OS.auth.openAccount();
         });
         const linksEl = $id('smLinks');
-        linksEl.innerHTML = START_RIGHT.map((it, i) => it.sep ? '<div class="sm-sep"></div>' : '<button class="sm-link" type="button" data-right="' + i + '">' + escHtml(it.label) + '</button>').join('');
+        function renderStartLinks() {
+            linksEl.innerHTML = START_RIGHT.map((it, i) => {
+                if (it.sep) return '<div class="sm-sep"></div>';
+                if (it.oldApp && !oldAppsOn()) return '';
+                return '<button class="sm-link" type="button" data-right="' + i + '">' + escHtml(it.label) + '</button>';
+            }).join('');
+        }
+        renderStartLinks();
         linksEl.addEventListener('click', (e) => {
             const b = e.target.closest('[data-right]');
             if (!b) return;
@@ -874,10 +889,31 @@
         document.body.classList.add('os-body');
         WM.init();
         WM.onChange(renderTaskbar);
+        if (OS.prefs && OS.prefs.onChange) {
+            OS.prefs.onChange(() => {
+                renderIcons();
+                renderTaskbar();
+                if (startMenuEl) renderStartList();
+                const linksEl = $id('smLinks');
+                if (linksEl) {
+                    linksEl.innerHTML = START_RIGHT.map((it, i) => {
+                        if (it.sep) return '<div class="sm-sep"></div>';
+                        if (it.oldApp && !oldAppsOn()) return '';
+                        return '<button class="sm-link" type="button" data-right="' + i + '">' + escHtml(it.label) + '</button>';
+                    }).join('');
+                }
+                if (window.ILSProxy && typeof window.ILSProxy.syncOldApps === 'function') {
+                    try { window.ILSProxy.syncOldApps(); } catch (_) {}
+                }
+            });
+        }
         buildDesktopIcons();
         buildWidgets();
         buildTaskbar();
         buildStartMenu();
+        if (window.ILSProxy && typeof window.ILSProxy.syncOldApps === 'function') {
+            try { window.ILSProxy.syncOldApps(); } catch (_) {}
+        }
         bindGlobalEvents();
         renderTaskbar();
         syncIETitle();

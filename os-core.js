@@ -12,6 +12,33 @@
     }
     OS.util = { $id, pad2, clamp, escHtml, notify };
 
+    /* ── Preferences (saved in this browser) ── */
+    const PREFS_KEY = 'ils.os.prefs';
+    const PREFS_DEFAULTS = { oldApps: false };
+    let prefs = loadPrefs();
+    const prefFns = [];
+    function loadPrefs() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+            return Object.assign({}, PREFS_DEFAULTS, (raw && typeof raw === 'object') ? raw : {});
+        } catch (_) { return Object.assign({}, PREFS_DEFAULTS); }
+    }
+    function setPref(key, value) {
+        if (!(key in PREFS_DEFAULTS)) return;
+        prefs[key] = value;
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
+        prefFns.forEach((fn) => { try { fn(key, value); } catch (_) {} });
+    }
+    OS.prefs = {
+        get: (key) => prefs[key],
+        set: setPref,
+        onChange: (fn) => {
+            if (typeof fn !== 'function') return () => {};
+            prefFns.push(fn);
+            return () => { const i = prefFns.indexOf(fn); if (i >= 0) prefFns.splice(i, 1); };
+        }
+    };
+
     /* ── Icon / color look for every shortcut ── */
     OS.LOOK = {
         ie:          { icon: 'fa-brands fa-internet-explorer', ic1: '#66c2ff', ic2: '#0a5fc0' },
@@ -30,6 +57,7 @@
         cmd:         { icon: 'fa-solid fa-terminal',          ic1: '#4a505a', ic2: '#0c0f13' },
         weather:     { icon: 'fa-solid fa-cloud-sun',         ic1: '#86d7ff', ic2: '#2a87d8' },
         recycle:     { icon: 'fa-solid fa-recycle',           ic1: '#a9d8ff', ic2: '#4a86c0' },
+        settings:    { icon: 'fa-solid fa-gear',              ic1: '#c3d0dd', ic2: '#4f6378' },
         wikipedia:   { icon: 'fa-brands fa-wikipedia-w',      ic1: '#ffffff', ic2: '#cfd4da', fg: '#1c2a38' },
         google:      { icon: 'fa-brands fa-google',           ic1: '#ffffff', ic2: '#d6dbe1', fg: '#2f6fd0' },
         youtube:     { icon: 'fa-brands fa-youtube',          ic1: '#ff6b6b', ic2: '#b31414' },

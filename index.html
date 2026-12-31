@@ -771,7 +771,7 @@
             </div>
             <nav class="fav-links" aria-label="Bookmarks">
                 <button class="fav-btn" type="button" data-fav-tab="home"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</button>
-                <button class="fav-btn" type="button" data-fav-tab="files"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Files</button>
+                <button class="fav-btn" type="button" data-fav-tab="files" data-old-app="files"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Files</button>
                 <button class="fav-btn" type="button" data-fav-tab="games"><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Games</button>
                 <button class="fav-btn" type="button" data-fav-tab="proxy"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>Proxy</button>
                 <button class="fav-btn" type="button" data-fav-tab="links"><i class="fa-solid fa-link" aria-hidden="true"></i>Links</button>
@@ -1621,17 +1621,18 @@
         });
         const dropZone = $('dropZone');
         const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+        const oldAppsOn = () => !!(window.OS && OS.prefs && OS.prefs.get('oldApps'));
         window.addEventListener('dragenter', (e) => {
-            if (hasFiles(e)) { e.preventDefault(); dropZone.classList.add('on'); }
+            if (hasFiles(e) && oldAppsOn()) { e.preventDefault(); dropZone.classList.add('on'); }
         });
         window.addEventListener('dragover', (e) => {
-            if (hasFiles(e)) e.preventDefault();
+            if (hasFiles(e) && oldAppsOn()) e.preventDefault();
         });
         window.addEventListener('dragleave', (e) => {
             if (!e.relatedTarget) dropZone.classList.remove('on');
         });
         window.addEventListener('drop', (e) => {
-            if (!hasFiles(e)) return;
+            if (!hasFiles(e) || !oldAppsOn()) return;
             e.preventDefault();
             dropZone.classList.remove('on');
             addLocal(e.dataTransfer.files);
@@ -1748,6 +1749,7 @@
 
         function activateTab(id) {
             if (!APPS[id]) return;
+            if (id === 'files' && !oldAppsOn()) id = 'home';
             if (!openTabs.includes(id)) openTabs.push(id);
             activeTab = id;
             renderTabs();
@@ -1823,10 +1825,19 @@
         const homeApps = $('homeApps');
         function renderHomeApps() {
             homeApps.innerHTML = Object.entries(APPS)
-                .filter(([, app]) => app.onHome)
+                .filter(([id, app]) => app.onHome && (id !== 'files' || oldAppsOn()))
                 .map(([id, app]) => `<button class="home-app" type="button" data-open-tab="${id}">
                     <i class="fa-solid ${app.icon}" aria-hidden="true"></i>${app.title}
                 </button>`).join('');
+        }
+        function syncOldApps() {
+            const on = oldAppsOn();
+            document.querySelectorAll('[data-old-app]').forEach((el) => el.classList.toggle('hidden', !on));
+            renderHomeApps();
+            if (!on && openTabs.includes('files')) {
+                if (activeTab === 'files') activateTab('home');
+                closeTab('files');
+            }
         }
         homeApps.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-open-tab]');
@@ -2122,6 +2133,9 @@
         window.ILSProxy = {
             openTab(id) {
                 try { activateTab(id); } catch (_) {}
+            },
+            syncOldApps() {
+                try { syncOldApps(); } catch (_) {}
             },
             openSite(url) {
                 const target = normalizeSiteUrl(url);

@@ -257,9 +257,11 @@
             print('Type "help" to see the commands. Try "open calc" or "open notepad".');
             print('');
         }
+        function oldAppsOn() { return !!(OS.prefs && OS.prefs.get('oldApps')); }
         function resolveApp(name) {
             const n = String(name || '').toLowerCase();
             const tabs = { ie: 'home', internet: 'home', home: 'home', files: 'files', explorer: 'files', games: 'games', proxy: 'proxy', links: 'links' };
+            if (tabs[n] === 'files' && !oldAppsOn()) return null;
             if (tabs[n]) return { tab: tabs[n] };
             const plus = {
                 calculator: 'calculator', calc: 'calculator', notepad: 'notepad', paint: 'paint', clock: 'clock',
@@ -293,7 +295,7 @@
                     print('  open <name>       Open an app or tab');
                     print('                    (calc, notepad, paint, clock, timer, calendar,');
                     print('                     minesweeper, taskmgr, weather, recycle,');
-                    print('                     ie, files, games, proxy, links)');
+                    print('                     ie, ' + (oldAppsOn() ? 'files, ' : '') + 'games, proxy, links)');
                     print('  exit              Close Command Prompt');
                     break;
                 case 'cls': case 'clear': out.textContent = ''; break;
@@ -304,7 +306,7 @@
                 case 'whoami': print('ils-pc\\ils user'); break;
                 case 'dir': case 'ls':
                     print(' Desktop shortcuts:');
-                    print('   getting-started   files       games       proxy');
+                    print('   getting-started   ' + (oldAppsOn() ? 'files      ' : '           ') + ' games       proxy');
                     print('   links             calculator  notepad     paint');
                     print('   clock             timer       calendar    weather');
                     print('   minesweeper       taskmgr     cmd         recycle');
@@ -448,6 +450,80 @@
             '<p>Nothing here right now. Items you delete will show up here.</p>';
     }
     APPS.recycle = { id: 'recycle', title: 'Recycle Bin', icon: OS.LOOK.recycle.icon, w: 430, h: 300, minW: 300, minH: 220, build: buildRecycle };
+
+    /* ============================================================
+       Settings
+       ============================================================ */
+    function buildSettings(root, api) {
+        root.classList.add('app-root', 'app-settings');
+        root.innerHTML =
+            '<div class="settings-shell">' +
+            '<nav class="settings-nav" aria-label="Settings sections">' +
+            '<div class="settings-nav-title">Settings</div>' +
+            '<button class="settings-nav-item active" type="button" data-section="user" aria-current="page"><i class="fa-solid fa-user" aria-hidden="true"></i><span>User settings</span></button>' +
+            '<button class="settings-nav-item" type="button" data-section="prefs"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Preferences</span></button>' +
+            '<div class="settings-nav-note">More settings will be added here later.</div>' +
+            '</nav>' +
+            '<div class="settings-pane">' +
+            '<div data-pane="user">' +
+            '<h2 class="settings-heading">User settings</h2>' +
+            '<div class="settings-form-host" data-el="settings-host"></div>' +
+            '</div>' +
+            '<div data-pane="prefs" class="hidden">' +
+            '<h2 class="settings-heading">Preferences</h2>' +
+            '<label class="settings-toggle">' +
+            '<input type="checkbox" data-el="pref-old-apps">' +
+            '<span class="settings-toggle-text"><strong>Show old and unused apps that have since been removed</strong>' +
+            '<span class="settings-toggle-desc">Brings back removed apps like Files on the desktop, taskbar, Start menu and Internet Explorer.</span></span>' +
+            '</label>' +
+            '</div>' +
+            '</div>' +
+            '</div>';
+        const host = root.querySelector('[data-el="settings-host"]');
+        const prefBox = root.querySelector('[data-el="pref-old-apps"]');
+
+        // Sidebar section switching
+        const navItems = root.querySelectorAll('.settings-nav-item');
+        const panes = root.querySelectorAll('[data-pane]');
+        navItems.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const section = btn.dataset.section;
+                navItems.forEach((b) => {
+                    const on = b === btn;
+                    b.classList.toggle('active', on);
+                    if (on) b.setAttribute('aria-current', 'page');
+                    else b.removeAttribute('aria-current');
+                });
+                panes.forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== section));
+            });
+        });
+
+        // Preferences
+        const prefs = OS.prefs;
+        const syncPrefs = () => { if (prefBox && prefs) prefBox.checked = !!prefs.get('oldApps'); };
+        syncPrefs();
+        let offPrefs = null;
+        if (prefBox && prefs) {
+            prefBox.addEventListener('change', () => prefs.set('oldApps', prefBox.checked));
+            offPrefs = prefs.onChange(syncPrefs);
+        }
+
+        const auth = OS.auth;
+        let offAuth = null, mounted = null;
+        if (host) {
+            if (!auth || typeof auth.attachAccountForm !== 'function') {
+                host.innerHTML = '<p class="settings-msg">Account settings are not ready right now.</p>';
+            } else {
+                mounted = auth.attachAccountForm(host);
+                if (!mounted) host.innerHTML = '<p class="settings-msg">Account settings are not ready right now.</p>';
+                else if (typeof auth.onChange === 'function') offAuth = auth.onChange(() => mounted.refresh());
+            }
+        }
+        if (api && typeof api.onClose === 'function') {
+            api.onClose(() => { if (offAuth) offAuth(); if (offPrefs) offPrefs(); if (mounted) mounted.detach(); });
+        }
+    }
+    APPS.settings = { id: 'settings', title: 'Settings', icon: OS.LOOK.settings.icon, w: 560, h: 540, minW: 420, minH: 400, build: buildSettings };
 
     /* IE window metadata (window itself lives in index.html) */
     APPS.ie = { id: 'ie', title: 'Internet Explorer', icon: OS.LOOK.ie.icon, w: 1120, h: 760, minW: 640, minH: 400 };
