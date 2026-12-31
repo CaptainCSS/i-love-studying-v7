@@ -14,7 +14,7 @@
 
     /* ── Preferences (saved in this browser) ── */
     const PREFS_KEY = 'ils.os.prefs';
-    const PREFS_DEFAULTS = { oldApps: false };
+    const PREFS_DEFAULTS = { oldApps: false, muted: false };
     let prefs = loadPrefs();
     const prefFns = [];
     function loadPrefs() {
@@ -66,6 +66,7 @@
 
     /* ── Small beep for the timer ── */
     function beep() {
+        if (OS.prefs && OS.prefs.get('muted')) return;
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;

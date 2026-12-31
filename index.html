@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta name="google-adsense-account" content="ca-pub-5624418488456330">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>i love studying · best lazylist</title>
@@ -61,60 +60,7 @@
         ::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #e8f5ff 0%, #b9dff9 50%, #94c9ee 100%); border-color: #5a97c8; }
         ::-webkit-scrollbar-corner { background: #f0f0f0; }
 
-        /* ── Window frame ── */
-        .desktop { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-        .ie-window {
-            flex: 1; display: flex; flex-direction: column; min-width: 0;
-            min-height: calc(100vh - var(--win-top) - 8px);
-            background: #fff; border: 1px solid #173f6b; border-radius: 7px 7px 4px 4px;
-            box-shadow:
-                0 0 0 1px rgba(150, 205, 250, .55),
-                0 0 0 3px rgba(20, 66, 118, .55),
-                0 10px 34px rgba(0, 0, 0, .55),
-                0 0 46px rgba(90, 170, 240, .22);
-        }
         .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 28px); }
-
-        /* ── Aero title bar ── */
-        .chrome {
-            position: sticky; top: var(--win-top); z-index: 50; flex: none;
-            border-radius: 6px 6px 0 0; box-shadow: 0 2px 5px rgba(10, 40, 75, .18);
-        }
-        .titlebar {
-            display: flex; align-items: flex-start; justify-content: space-between;
-            height: 30px; padding-left: 9px; overflow: hidden; user-select: none;
-            border-radius: 6px 6px 0 0; border-bottom: 1px solid #1d4a7a;
-            background:
-                linear-gradient(180deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.24) 10%, rgba(255,255,255,0) 40%, rgba(0,0,0,.12) 49%, rgba(255,255,255,.10) 50%, rgba(255,255,255,.30) 100%),
-                linear-gradient(180deg, #4f90cd 0%, #2f70b2 18%, #1b518d 50%, #2964a4 78%, #4b8dca 100%);
-            color: #fff;
-        }
-        .title-left { display: flex; align-items: center; gap: 6px; height: 29px; min-width: 0; }
-        .ie-logo { font-size: 16px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
-        .win-title {
-            font-size: 12px; font-weight: 400; letter-spacing: .01em; white-space: nowrap;
-            overflow: hidden; text-overflow: ellipsis;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, .70), 0 0 6px rgba(255, 255, 255, .30);
-        }
-        .win-controls { display: flex; align-self: flex-start; margin-left: auto; height: 21px; }
-        .wc {
-            display: grid; place-items: center; width: 28px; height: 21px; padding: 0;
-            border: 0; border-left: 1px solid rgba(15, 40, 70, .75); border-bottom: 1px solid rgba(15, 40, 70, .8);
-            background:
-                linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.08) 48%, rgba(0,0,0,.10) 50%, rgba(255,255,255,.18) 100%),
-                linear-gradient(180deg, #9dc4e8 0%, #6b9bc9 100%);
-            color: #fff; font-size: 8px; cursor: pointer;
-            text-shadow: 0 1px 1px rgba(0, 0, 0, .65);
-        }
-        .wc:hover { filter: brightness(1.12); }
-        .wc.close:hover { filter: brightness(1.15); }
-        .wc.close {
-            width: 45px; border-left-color: rgba(95, 20, 15, .80);
-            background:
-                linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.08) 48%, rgba(0,0,0,.10) 50%, rgba(255,255,255,.18) 100%),
-                linear-gradient(180deg, #f2a393 0%, #df6a56 48%, #c22f1c 50%, #d95641 100%);
-            font-size: 10px;
-        }
 
         /* ── IE navigation bar ── */
         .ie-nav {
@@ -142,11 +88,6 @@
         .address-url {
             flex: 1; min-width: 0; font-size: 12px; color: #111;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        .zoom { flex: none; padding: 0 8px; margin-left: 6px; border-left: 1px solid #d5dde6; color: #4c5d6e; font-size: 11px; }
-        .addr-refresh {
-            flex: none; display: grid; place-items: center; width: 24px; height: 22px; padding: 0;
-            border: 0; border-left: 1px solid #d5dde6; background: transparent; color: #2f79bf; font-size: 11px; cursor: default;
         }
 
         /* ── IE tab strip ── */
@@ -640,20 +581,12 @@
         }
         @media (max-width: 640px) {
             :root { --win-top: 4px; }
-            body { padding: 4px; }
-            .ie-window { min-height: calc(100vh - 8px); border-radius: 5px; }
-            .titlebar { border-radius: 4px 4px 0 0; }
-            .win-title { max-width: 44vw; }
             .ie-nav { gap: 4px; padding: 4px 5px; }
             .nav-circle { width: 26px; height: 26px; }
-            .zoom { display: none; }
-            .zoom-off { display: none; }
             .btn-label-wide { display: none; }
-            .toolbar { top: calc(var(--win-top) + var(--chrome-h) + 4px); }
             .tab { max-width: 140px; }
             .home-app { width: 116px; min-height: 118px; }
             .home-app i { width: 92px; height: 70px; font-size: 36px; }
-            .wc.close { width: 38px; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -700,7 +633,7 @@
                         <input id="regDisplay" type="text" autocomplete="nickname" placeholder="the name others see">
                     </label>
                     <label class="field">Password
-                        <input id="regPassword" type="password" autocomplete="new-password" placeholder="at least 6 characters">
+                        <input id="regPassword" type="password" autocomplete="new-password" placeholder="at least 4 characters">
                     </label>
                     <label class="field">Confirm password
                         <input id="regPassword2" type="password" autocomplete="new-password" placeholder="type it again">
@@ -735,17 +668,6 @@
                 <div class="os-content">
     <div class="ie-window">
     <div class="chrome">
-        <div class="titlebar">
-            <div class="title-left">
-                <i class="fa-brands fa-internet-explorer ie-logo" aria-hidden="true"></i>
-                <span class="win-title">i love studying — Internet Explorer</span>
-            </div>
-            <div class="win-controls">
-                <button class="wc" id="winMin" type="button" title="Minimize" aria-label="Minimize"><i class="fa-solid fa-minus"></i></button>
-                <button class="wc" id="winMax" type="button" title="Maximize" aria-label="Maximize"><i class="fa-regular fa-square"></i></button>
-                <button class="wc close" id="winClose" type="button" title="Close tab" aria-label="Close tab"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-        </div>
         <div class="ie-nav" aria-label="Browser navigation">
             <div class="nav-btns">
                 <button class="nav-circle back" id="navBack" type="button" title="Back" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
@@ -1117,7 +1039,7 @@
     </div>
 
     <div id="eduOverlay" class="edu-overlay hidden" aria-hidden="true">
-        <iframe id="eduFrame" class="edu-frame" title="NRNB educational site"></iframe>
+        <iframe id="eduFrame" class="edu-frame" title="NRNB educational site" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
     </div>
 
     <script>
@@ -1287,7 +1209,7 @@
         function addLocal(fileList) {
             const svgs = [...fileList].filter(f => /\.svg$/i.test(f.name) || f.type === 'image/svg+xml');
             if (!svgs.length) {
-                showToast('Those files aren’t files', 'error');
+                showToast('Only SVG files can be added', 'error');
                 return;
             }
             let added = 0;
@@ -1562,8 +1484,14 @@
         retryBtn.addEventListener('click', fetchRepoContents);
         downloadAllBtn.addEventListener('click', downloadAllVisible);
 
+        function isTypingTarget(el) {
+            if (!el || !el.tagName) return false;
+            const tag = el.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+            return !!el.isContentEditable;
+        }
         document.addEventListener('keydown', (e) => {
-            if (isBacktick(e)) {
+            if (isBacktick(e) && !isTypingTarget(e.target) && !isTypingTarget(document.activeElement)) {
                 e.preventDefault();
                 setEduOpen(!eduOpen);
                 return;
@@ -1623,16 +1551,16 @@
         const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
         const oldAppsOn = () => !!(window.OS && OS.prefs && OS.prefs.get('oldApps'));
         window.addEventListener('dragenter', (e) => {
-            if (hasFiles(e) && oldAppsOn()) { e.preventDefault(); dropZone.classList.add('on'); }
+            if (hasFiles(e)) { e.preventDefault(); dropZone.classList.add('on'); }
         });
         window.addEventListener('dragover', (e) => {
-            if (hasFiles(e) && oldAppsOn()) e.preventDefault();
+            if (hasFiles(e)) e.preventDefault();
         });
         window.addEventListener('dragleave', (e) => {
             if (!e.relatedTarget) dropZone.classList.remove('on');
         });
         window.addEventListener('drop', (e) => {
-            if (!hasFiles(e) || !oldAppsOn()) return;
+            if (!hasFiles(e)) return;
             e.preventDefault();
             dropZone.classList.remove('on');
             addLocal(e.dataTransfer.files);
@@ -1710,8 +1638,6 @@
             if (activeTab === 'files') document.title = 'Files · i love studying';
             else if (inGame) document.title = `${activeApp.title} · i love studying`;
             else document.title = 'i love studying';
-            const winTitle = document.querySelector('.win-title');
-            if (winTitle) winTitle.textContent = `${document.title} — Internet Explorer`;
         }
 
         function activeGamePanel() {
@@ -1774,40 +1700,6 @@
             if (activeTab === id) activeTab = openTabs[Math.max(0, i - 1)];
             renderTabs();
         }
-
-        // Title bar buttons
-        function closeActiveTab() {
-            if (APPS[activeTab] && APPS[activeTab].closable) {
-                closeTab(activeTab);
-                return true;
-            }
-            return false;
-        }
-        $('winMin').addEventListener('click', () => {
-            if (!closeActiveTab()) showToast('The Home tab stays open', 'info');
-        });
-        function syncMaxIcon() {
-            const on = !!document.fullscreenElement;
-            $('winMax').innerHTML = `<i class="fa-regular ${on ? 'fa-clone' : 'fa-square'}"></i>`;
-            $('winMax').title = on ? 'Restore' : 'Maximize';
-            $('winMax').setAttribute('aria-label', $('winMax').title);
-        }
-        $('winMax').addEventListener('click', () => {
-            try {
-                if (document.fullscreenElement) document.exitFullscreen();
-                else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-            } catch (_) {}
-        });
-        document.addEventListener('fullscreenchange', syncMaxIcon);
-        $('winClose').addEventListener('click', () => {
-            skipUnloadPrompt = true;
-            if (closeActiveTab()) {
-                skipUnloadPrompt = false;
-                return;
-            }
-            try { window.close(); } catch (_) {}
-            skipUnloadPrompt = false;
-        });
 
         tabList.addEventListener('click', (e) => {
             const close = e.target.closest('[data-close]');
@@ -3470,6 +3362,7 @@
                 eduHookedDocs.add(doc);
                 doc.addEventListener('keydown', (e) => {
                     if (!isBacktick(e)) return;
+                    if (isTypingTarget(e.target) || isTypingTarget(doc.activeElement)) return;
                     e.preventDefault();
                     setEduOpen(!eduOpen);
                 }, true);
@@ -3507,9 +3400,7 @@
         });
 
         window.addEventListener('load', fetchRepoContents);
-        let skipUnloadPrompt = false;
         window.addEventListener('beforeunload', (event) => {
-            if (skipUnloadPrompt) return;
             event.preventDefault();
             event.returnValue = '';
             return '';

@@ -134,7 +134,7 @@
        ============================================================ */
     function buildTaskMgr(root, api) {
         root.classList.add('app-root', 'app-taskmgr');
-        let selectedId = null;
+        let selectedId = null, closed = false;
         const menu = OS.buildMenuBar([
             { label: 'File', items: [
                 { label: 'New Task…', icon: 'fa-solid fa-terminal', action: () => OS.WM.open('cmd') },
@@ -191,7 +191,7 @@
             return Math.floor(s / 3600) + ':' + pad2(Math.floor((s % 3600) / 60)) + ':' + pad2(s % 60);
         }
         function updatePerf() {
-            if (perfPane.classList.contains('hidden')) return;
+            if (closed || perfPane.classList.contains('hidden')) return;
             const cpuCanvas = perfPane.querySelector('[data-el="tm-cpu"]');
             const memCanvas = perfPane.querySelector('[data-el="tm-mem"]');
             OS.drawTaskGraph(cpuCanvas, OS.sys.cpuHist);
@@ -228,10 +228,16 @@
             if (b.dataset.tm === 'switch') OS.WM.restore(selectedId);
             else if (b.dataset.tm === 'end') { OS.WM.close(selectedId); selectedId = null; updateApps(); }
         });
-        api.onClose(() => { clearInterval(iv); if (menu._destroy) menu._destroy(); });
-        OS.WM.onChange(() => { if (!appsPane.classList.contains('hidden')) updateApps(); });
-        OS.sys.onTick = updatePerf;
+        const offWM = OS.WM.onChange(() => { if (!closed && !appsPane.classList.contains('hidden')) updateApps(); });
         const iv = setInterval(() => { updateApps(); updatePerf(); }, 900);
+        OS.sys.onTick = updatePerf;
+        api.onClose(() => {
+            closed = true;
+            clearInterval(iv);
+            offWM();
+            if (OS.sys.onTick === updatePerf) OS.sys.onTick = null;
+            if (menu._destroy) menu._destroy();
+        });
         updateApps();
     }
     APPS.taskmgr = { id: 'taskmgr', title: 'Task Manager', icon: OS.LOOK.taskmgr.icon, w: 540, h: 470, minW: 400, minH: 330, build: buildTaskMgr };

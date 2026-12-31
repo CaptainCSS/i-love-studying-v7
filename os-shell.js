@@ -468,12 +468,13 @@
             const b = e.target.closest('[data-tray]');
             if (b) {
                 if (b.dataset.tray === 'volume') {
-                    const muted = b.dataset.muted === '1';
-                    b.dataset.muted = muted ? '0' : '1';
-                    b.innerHTML = '<i class="fa-solid ' + (muted ? 'fa-volume-high' : 'fa-volume-xmark') + '"></i>';
-                    b.title = muted ? 'Volume' : 'Volume: muted';
+                    const muted = !!(OS.prefs && OS.prefs.get('muted'));
+                    if (OS.prefs) OS.prefs.set('muted', !muted);
+                    syncTrayButtons();
+                    notify(muted ? 'Sound on' : 'Sound muted', 'info');
                 } else if (b.dataset.tray === 'network') {
-                    notify('Connected · Wi-Fi · 192.168.1.42', 'info');
+                    const on = typeof navigator === 'undefined' || navigator.onLine !== false;
+                    notify(on ? 'Connected to the internet' : 'You are offline. Check your connection.', on ? 'info' : 'error');
                 }
                 return;
             }
@@ -534,6 +535,23 @@
         });
         trayPopEl = pop;
         arrow.setAttribute('aria-expanded', 'true');
+    }
+    function syncTrayButtons() {
+        if (!taskbarEl) return;
+        const net = taskbarEl.querySelector('[data-tray="network"]');
+        if (net) {
+            const on = typeof navigator === 'undefined' || navigator.onLine !== false;
+            net.innerHTML = '<i class="fa-solid ' + (on ? 'fa-wifi' : 'fa-circle-xmark') + '"></i>';
+            net.title = on ? 'Network: connected' : 'Network: offline';
+            net.setAttribute('aria-label', net.title);
+        }
+        const vol = taskbarEl.querySelector('[data-tray="volume"]');
+        if (vol) {
+            const muted = !!(OS.prefs && OS.prefs.get('muted'));
+            vol.innerHTML = '<i class="fa-solid ' + (muted ? 'fa-volume-xmark' : 'fa-volume-high') + '"></i>';
+            vol.title = muted ? 'Sound: off' : 'Sound: on';
+            vol.setAttribute('aria-label', vol.title);
+        }
     }
     function renderTaskbar() {
         closeTrayPop();
@@ -838,10 +856,11 @@
        Global events + init
        ============================================================ */
     function syncIETitle() {
-        const wt = document.querySelector('.ie-window .win-title');
-        const txt = (wt && wt.textContent) || 'Internet Explorer';
+        const txt = (document.title || 'i love studying') + ' — Internet Explorer';
         const w = WM.wins.get('ie');
         if (w && w.titleEl) w.titleEl.textContent = txt;
+        const cap = $id('ieWinTitle');
+        if (cap) cap.textContent = txt;
         renderTaskbar();
     }
 
@@ -893,6 +912,7 @@
             OS.prefs.onChange(() => {
                 renderIcons();
                 renderTaskbar();
+                syncTrayButtons();
                 if (startMenuEl) renderStartList();
                 const linksEl = $id('smLinks');
                 if (linksEl) {
@@ -917,8 +937,11 @@
         bindGlobalEvents();
         renderTaskbar();
         syncIETitle();
-        const wt = document.querySelector('.ie-window .win-title');
-        if (wt && window.MutationObserver) new MutationObserver(syncIETitle).observe(wt, { childList: true, characterData: true, subtree: true });
+        syncTrayButtons();
+        const titleEl = document.querySelector('title');
+        if (titleEl && window.MutationObserver) new MutationObserver(syncIETitle).observe(titleEl, { childList: true, characterData: true, subtree: true });
+        window.addEventListener('online', () => { syncTrayButtons(); notify('Connected to the internet', 'info'); });
+        window.addEventListener('offline', () => { syncTrayButtons(); notify('You are offline. Check your connection.', 'error'); });
         updateClocks();
         setInterval(updateClocks, 500);
         updateSystemWidgets();

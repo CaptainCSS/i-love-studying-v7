@@ -5,11 +5,8 @@
     const SESSION_KEY = 'ils.auth.session';       // guest marker only
     const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
     const MAX_DISPLAY = 32;
-    const MIN_PASSWORD = 6;                        // Firebase Auth minimum
+    const MIN_PASSWORD = 4;                        // shortest password a user can pick
     const EMAIL_DOMAIN = 'ils-account.invalid';    // usernames become <name>@ils-account.invalid
-    const TEST_KEY = 'ils.auth.test';              // hardcoded test account marker
-    const TEST_USER = 'user';
-    const TEST_PASSWORD = 'admin';
 
     const FIREBASE_CONFIG = {
         apiKey: 'AIzaSyCemZ5VmLvK3xVChHB42D-PEtFnUKkBnA4',
@@ -48,20 +45,6 @@
             if (on) localStorage.setItem(SESSION_KEY, JSON.stringify({ guest: true, since: Date.now() }));
             else localStorage.removeItem(SESSION_KEY);
         } catch (_) {}
-    }
-
-    /* ── Hardcoded test account (localStorage) ── */
-    function loadTest() {
-        try { return localStorage.getItem(TEST_KEY) === '1'; } catch (_) { return false; }
-    }
-    function saveTest(on) {
-        try {
-            if (on) localStorage.setItem(TEST_KEY, '1');
-            else localStorage.removeItem(TEST_KEY);
-        } catch (_) {}
-    }
-    function testSession() {
-        return { guest: false, test: true, uid: 'test-user', username: TEST_USER, displayName: 'Test User', avatar: '', since: Date.now() };
     }
 
     /* ── Error text ── */
@@ -179,9 +162,6 @@
             saveGuest(false);
             setSession(profile);
             hideGate();
-        } else if (loadTest()) {
-            setSession(testSession());
-            hideGate();
         } else if (loadGuest()) {
             setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
             hideGate();
@@ -209,14 +189,6 @@
         const uv = validateUsername(username);
         if (uv.error) { loginError.textContent = uv.error; return; }
         if (!password) { loginError.textContent = 'Enter your password.'; return; }
-        if (uv.lower === TEST_USER && password === TEST_PASSWORD) {
-            saveGuest(false);
-            saveTest(true);
-            setSession(testSession());
-            loginForm.reset();
-            hideGate();
-            return;
-        }
         if (!fbReady) { loginError.textContent = 'Cannot reach the account service. Check your internet connection and reload.'; return; }
         setBusy(true);
         try {
@@ -301,6 +273,7 @@
     const accountNewPassword2 = $id('accountNewPassword2');
     const accountSignInGuest = $id('accountSignInGuest');
     const formHome = accountDialog; // the account dialog is the form's home spot
+    const accountForm = $id('accountForm');
     let pendingAvatar = '';
     let profileBusy = false;
 
@@ -433,14 +406,6 @@
         const newPw2 = accountNewPassword2 ? accountNewPassword2.value : '';
         const wantsPasswordChange = !!(oldPw || newPw || newPw2);
 
-        if (session.test) {
-            if (wantsPasswordChange) { accountError.textContent = 'Password change is not available for the test account.'; return; }
-            setSession(Object.assign({}, session, { displayName: dv.displayName, avatar: pendingAvatar || '' }));
-            closeAccountDialog();
-            if (window.OS && OS.util && OS.util.notify) OS.util.notify('Account updated', 'ok');
-            return;
-        }
-
         if (wantsPasswordChange) {
             if (!oldPw) { accountError.textContent = 'Enter your current password to change it.'; return; }
             if (newPw.length < MIN_PASSWORD) { accountError.textContent = 'New password must be at least ' + MIN_PASSWORD + ' characters.'; return; }
@@ -502,7 +467,6 @@
 
     function signOut() {
         saveGuest(false);
-        saveTest(false);
         if (fbReady && auth && auth.currentUser) {
             auth.signOut().catch(() => {});
         }
@@ -519,7 +483,6 @@
     const guestBtn = $id('authGuestBtn');
     if (guestBtn) guestBtn.addEventListener('click', continueAsGuest);
     if (accountBtn) accountBtn.addEventListener('click', openAccountDialog);
-    const accountForm = $id('accountForm');
     if (accountForm) accountForm.addEventListener('submit', saveProfile);
     const accountClose = $id('accountClose');
     if (accountClose) accountClose.addEventListener('click', closeAccountDialog);
@@ -579,9 +542,6 @@
                     // Still waiting for Firebase on a slow network; keep the gate up.
                 }
             }, 0);
-        } else if (loadTest()) {
-            setSession(testSession());
-            hideGate();
         } else if (loadGuest()) {
             setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
             hideGate();

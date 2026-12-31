@@ -331,10 +331,7 @@
         [...wins.keys()].forEach((id) => closeWin(id));
     }
     function titleOf(w) {
-        if (w.id === 'ie') {
-            const t = document.querySelector('.ie-window .win-title');
-            return (t && t.textContent) || 'Internet Explorer';
-        }
+        if (w.id === 'ie') return (w.titleEl && w.titleEl.textContent) || w.title || 'Internet Explorer';
         return w.title || w.app.title;
     }
     function initWM() {
@@ -378,7 +375,11 @@
         isOpen(id) { const w = wins.get(id); return !!(w && !w.closed); },
         listOpen() { return [...wins.values()].filter((w) => !w.closed); },
         get activeId() { return activeId; },
-        onChange(fn) { if (typeof fn === 'function') changeFns.push(fn); },
+        onChange(fn) {
+            if (typeof fn !== 'function') return () => {};
+            changeFns.push(fn);
+            return () => { const i = changeFns.indexOf(fn); if (i >= 0) changeFns.splice(i, 1); };
+        },
         emitChange
     };
 })();
