@@ -1177,13 +1177,11 @@
             proxyHistory = proxyHistory.slice(0, proxyHistoryIndex + 1);
             proxyHistory.push(entry);
             proxyHistoryIndex = proxyHistory.length - 1;
-            updateNavButtons();
         }
         function replayProxyHistory() {
             const entry = proxyHistory[proxyHistoryIndex];
             if (!entry) return;
             if (!PROXY_ADDRESSES[proxySelect.selectedIndex]) return;
-            updateNavButtons();
             loadProxy(entry.url, proxySelect.selectedIndex, entry, false);
         }
 
