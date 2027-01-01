@@ -211,7 +211,7 @@
         try { ta.value = localStorage.getItem(STORE) || ''; } catch (_) {}
         const status = document.createElement('div');
         status.className = 'app-statusbar';
-        status.innerHTML = '<span data-el="np-pos">Ln 1, Col 1</span><span data-el="np-zoom">100%</span><span class="sp" data-el="np-wrap">Windows (CRLF)</span><span>UTF-8</span>';
+        status.innerHTML = '<span data-el="np-pos">Ln 1, Col 1</span><span data-el="np-zoom">100%</span><span class="sp" data-el="np-wrap">Word wrap: on</span><span>UTF-8</span>';
         const posEl = status.querySelector('[data-el="np-pos"]');
         const wrapEl = status.querySelector('[data-el="np-wrap"]');
         let wrapOn = true, saveTimer = null;
@@ -241,7 +241,7 @@
             },
             {
                 label: 'Format', items: [
-                    { label: 'Word Wrap', action: () => { wrapOn = !wrapOn; ta.classList.toggle('nowrap', !wrapOn); wrapEl.textContent = wrapOn ? 'Windows (CRLF)' : 'No wrap'; } }
+                    { label: 'Word Wrap', action: () => { wrapOn = !wrapOn; ta.classList.toggle('nowrap', !wrapOn); wrapEl.textContent = wrapOn ? 'Word wrap: on' : 'No wrap'; } }
                 ]
             },
             {

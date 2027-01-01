@@ -141,7 +141,7 @@
                 { sep: true },
                 { label: 'Exit Task Manager', icon: 'fa-solid fa-xmark', action: () => api.close() }
             ] },
-            { label: 'Options', items: [{ label: 'Always On Top', action: () => notify('Task Manager stays on top of other windows in spirit.', 'info') }] },
+            { label: 'Options', items: [{ label: 'Always On Top', action: () => notify('Task Manager stays on top in spirit.', 'info') }] },
             { label: 'View', items: [{ label: 'Refresh Now', icon: 'fa-solid fa-rotate-right', action: () => { updateApps(); updatePerf(); } }] },
             { label: 'Help', items: [{ label: 'About Task Manager', icon: 'fa-solid fa-circle-info', action: () => notify('Task Manager · i love studying v7', 'info') }] }
         ]);
@@ -165,9 +165,9 @@
             '<div class="tm-stat"><span>CPU Usage</span><b data-el="tm-cpu-pct">0%</b></div>' +
             '<div class="tm-stat"><span>Memory</span><b data-el="tm-mem-pct">0%</b></div>' +
             '<div class="tm-stat"><span>Processes</span><b data-el="tm-procs">0</b></div>' +
-            '<div class="tm-sys"><strong>System</strong><br>ILS Desktop · i love studying v7<br><br>' +
+            '<div class="tm-sys"><strong>System</strong><br>i love studying tools<br><br>' +
             '<strong>User</strong><br><span data-el="tm-user">' + escHtml((window.OS && OS.auth && OS.auth.getUser() && (OS.auth.getUser().displayName || OS.auth.getUser().username)) || 'ILS User') + '</span><br><br><strong>Uptime</strong><br><span data-el="tm-uptime">0:00:00</span><br><br>' +
-            '<strong>Windows open</strong><br><span data-el="tm-wincount">0</span></div>' +
+            '<strong>Tools open</strong><br><span data-el="tm-wincount">0</span></div>' +
             '</div></div>';
         root.append(menu, tabs, appsPane, perfPane);
         const tbody = appsPane.querySelector('tbody');
@@ -247,7 +247,7 @@
        ============================================================ */
     function buildCmd(root, api) {
         root.classList.add('app-root', 'app-cmd');
-        const PROMPT = 'C:\\Users\\ILS>';
+        const PROMPT = 'ils>';
         root.innerHTML = '<div class="cmd-out"></div><div class="cmd-line"><span class="cmd-prompt">' + PROMPT + '</span>' +
             '<input class="cmd-input" type="text" autocomplete="off" spellcheck="false" aria-label="Command input"></div>';
         const out = root.querySelector('.cmd-out');
@@ -259,15 +259,13 @@
             root.scrollTop = root.scrollHeight;
         }
         function banner() {
-            print('Microsoft Windows [Version 6.1.7601] (ILS Desktop)');
+            print('i love studying tools');
             print('Type "help" to see the commands. Try "open calc" or "open notepad".');
             print('');
         }
-        function oldAppsOn() { return !!(OS.prefs && OS.prefs.get('oldApps')); }
         function resolveApp(name) {
             const n = String(name || '').toLowerCase();
-            const tabs = { ie: 'home', internet: 'home', home: 'home', files: 'files', explorer: 'files', games: 'games', proxy: 'proxy', links: 'links' };
-            if (tabs[n] === 'files' && !oldAppsOn()) return null;
+            const tabs = { ie: 'home', internet: 'home', home: 'home', browser: 'proxy', games: 'games', proxy: 'proxy', links: 'links', tools: 'tools' };
             if (tabs[n]) return { tab: tabs[n] };
             const plus = {
                 calculator: 'calculator', calc: 'calculator', notepad: 'notepad', paint: 'paint', clock: 'clock',
@@ -296,37 +294,35 @@
                     print('  date / time       Show the date or time');
                     print('  ver               Show the version');
                     print('  whoami            Show the current user');
-                    print('  dir               List desktop shortcuts');
+                    print('  dir               List the tools');
                     print('  ipconfig          Show network details');
-                    print('  open <name>       Open an app or tab');
+                    print('  open <name>       Open a tool or tab');
                     print('                    (calc, notepad, paint, clock, timer, calendar,');
                     print('                     minesweeper, taskmgr, weather, recycle,');
-                    print('                     ie, ' + (oldAppsOn() ? 'files, ' : '') + 'games, proxy, links)');
+                    print('                     home, games, proxy, links, tools)');
                     print('  exit              Close Command Prompt');
                     break;
                 case 'cls': case 'clear': out.textContent = ''; break;
                 case 'echo': print(rest); break;
                 case 'date': print(new Date().toDateString()); break;
                 case 'time': print(new Date().toLocaleTimeString()); break;
-                case 'ver': print('Microsoft Windows [Version 6.1.7601]'); print('i love studying desktop shell'); break;
-                case 'whoami': print('ils-pc\\ils user'); break;
+                case 'ver': print('i love studying tools'); break;
+                case 'whoami': print('guest'); break;
                 case 'dir': case 'ls':
-                    print(' Desktop shortcuts:');
-                    print('   getting-started   ' + (oldAppsOn() ? 'files      ' : '           ') + ' games       proxy');
-                    print('   links             calculator  notepad     paint');
-                    print('   clock             timer       calendar    weather');
-                    print('   minesweeper       taskmgr     cmd         recycle');
-                    print('   wikipedia         google      youtube     reddit');
+                    print(' Tools:');
+                    print('   calculator   notepad      paint        clock');
+                    print('   timer        calendar     minesweeper  taskmgr');
+                    print('   cmd          weather      recycle      settings');
+                    print(' Tabs:');
+                    print('   home         games        proxy        links        tools');
                     break;
                 case 'ipconfig':
                     print('');
-                    print('Windows IP Configuration');
+                    print('Network Configuration');
                     print('');
-                    print('Wireless LAN adapter Wi-Fi:');
-                    print('   Connection-specific DNS Suffix  . : ils.local');
-                    print('   IPv4 Address. . . . . . . . . . . : 192.168.1.42');
-                    print('   Subnet Mask . . . . . . . . . . . : 255.255.255.0');
-                    print('   Default Gateway . . . . . . . . . : 192.168.1.1');
+                    print('   Adapter . . . . . . . : Wi-Fi');
+                    print('   Local address . . . . : 192.168.1.42');
+                    print('   Gateway . . . . . . . : 192.168.1.1');
                     break;
                 case 'open': case 'start': {
                     if (!rest) { print('Usage: open <name>   (try: open calc)'); break; }
@@ -467,21 +463,12 @@
             '<nav class="settings-nav" aria-label="Settings sections">' +
             '<div class="settings-nav-title">Settings</div>' +
             '<button class="settings-nav-item active" type="button" data-section="user" aria-current="page"><i class="fa-solid fa-user" aria-hidden="true"></i><span>User settings</span></button>' +
-            '<button class="settings-nav-item" type="button" data-section="prefs"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Preferences</span></button>' +
-            '<div class="settings-nav-note">More settings will be added here later.</div>' +
+            '<div class="settings-nav-note">Signing in is optional. You can use every tool without an account.</div>' +
             '</nav>' +
             '<div class="settings-pane">' +
             '<div data-pane="user">' +
             '<h2 class="settings-heading">User settings</h2>' +
             '<div class="settings-form-host" data-el="settings-host"></div>' +
-            '</div>' +
-            '<div data-pane="prefs" class="hidden">' +
-            '<h2 class="settings-heading">Preferences</h2>' +
-            '<label class="settings-toggle">' +
-            '<input type="checkbox" data-el="pref-old-apps">' +
-            '<span class="settings-toggle-text"><strong>Show old and unused apps that have since been removed</strong>' +
-            '<span class="settings-toggle-desc">Brings back removed apps like Files on the desktop, taskbar, Start menu and Internet Explorer.</span></span>' +
-            '</label>' +
             '</div>' +
             '</div>' +
             '</div>';
@@ -531,6 +518,4 @@
     }
     APPS.settings = { id: 'settings', title: 'Settings', icon: OS.LOOK.settings.icon, w: 560, h: 540, minW: 420, minH: 400, build: buildSettings };
 
-    /* IE window metadata (window itself lives in index.html) */
-    APPS.ie = { id: 'ie', title: 'Internet Explorer', icon: OS.LOOK.ie.icon, w: 1120, h: 760, minW: 640, minH: 400 };
 })();

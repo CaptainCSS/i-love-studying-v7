@@ -162,12 +162,10 @@
             saveGuest(false);
             setSession(profile);
             hideGate();
-        } else if (loadGuest()) {
+        } else {
+            // No account is needed. Everyone starts as a guest.
             setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
             hideGate();
-        } else {
-            setSession(null);
-            showGate('login');
         }
     }
 
@@ -278,9 +276,12 @@
     let profileBusy = false;
 
     function renderAccountUI() {
-        const label = session ? (session.guest ? 'Guest' : session.displayName) : 'Sign in';
+        const signedIn = !!(session && !session.guest);
+        const label = signedIn ? session.displayName : 'Account';
         if (accountBtnLabel) accountBtnLabel.textContent = label;
-        if (accountBtn) accountBtn.title = session && !session.guest ? ('Signed in as @' + session.username) : label;
+        if (accountBtn) accountBtn.title = signedIn ? ('Signed in as @' + session.username) : 'Account (optional)';
+        const note = $id('accountNote');
+        if (note) note.textContent = signedIn ? ('Signed in as @' + session.username) : 'Sign in is optional';
     }
 
     function renderAvatarPreview(dataUrl) {
@@ -339,11 +340,11 @@
     }
 
     function openAccountDialog() {
-        if (!accountDialog) return;
-        if (!session) {
+        if (!session || session.guest) {
             showGate('login');
             return;
         }
+        if (!accountDialog) return;
         // If Settings is open, the form lives in that window. Show it instead.
         if (window.OS && window.OS.WM && typeof window.OS.WM.isOpen === 'function' && window.OS.WM.isOpen('settings')) {
             window.OS.WM.restore('settings');
@@ -470,9 +471,9 @@
         if (fbReady && auth && auth.currentUser) {
             auth.signOut().catch(() => {});
         }
-        setSession(null);
+        setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
         closeAccountDialog();
-        showGate('login');
+        hideGate();
     }
 
     /* ── Wiring ── */
@@ -482,6 +483,11 @@
     if (registerForm) registerForm.addEventListener('submit', doRegister);
     const guestBtn = $id('authGuestBtn');
     if (guestBtn) guestBtn.addEventListener('click', continueAsGuest);
+    const authCloseBtn = $id('authClose');
+    if (authCloseBtn) authCloseBtn.addEventListener('click', hideGate);
+    if (gate) gate.addEventListener('pointerdown', (e) => { if (e.target === gate) hideGate(); });
+    const homeAccountBtn = $id('homeAccountBtn');
+    if (homeAccountBtn) homeAccountBtn.addEventListener('click', openAccountDialog);
     if (accountBtn) accountBtn.addEventListener('click', openAccountDialog);
     if (accountForm) accountForm.addEventListener('submit', saveProfile);
     const accountClose = $id('accountClose');
@@ -524,32 +530,25 @@
         if (auth && auth.currentUser) return;
         if (loadGuest()) {
             setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
-            hideGate();
         } else {
-            setSession(null);
-            showGate('login');
+            setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
         }
+        hideGate();
     });
 
-    /* ── Boot ── */
+    /* ── Boot: start as a guest, never block the site ── */
     renderAccountUI();
-    if (gate) {
-        if (fbReady) {
-            // Wait for Firebase to restore the saved login. If it fails, show the gate.
-            auth.onAuthStateChanged((user) => { handleAuthUser(user).catch(() => { setSession(null); showGate('login'); }); });
-            setTimeout(() => {
-                if (!session && gate && !gate.classList.contains('hidden')) {
-                    // Still waiting for Firebase on a slow network; keep the gate up.
-                }
-            }, 0);
-        } else if (loadGuest()) {
-            setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
-            hideGate();
-        } else {
-            showGate('login');
-            if (registerError) registerError.textContent = '';
-            if (loginError) loginError.textContent = 'Cannot reach the account service. Check your internet connection, or continue as guest.';
-        }
+    hideGate();
+    if (fbReady) {
+        // Restore a saved login in the background. Signing in is never required.
+        auth.onAuthStateChanged((user) => {
+            handleAuthUser(user).catch(() => {
+                setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
+                hideGate();
+            });
+        });
+    } else {
+        setSession({ guest: true, displayName: 'Guest', avatar: '', since: Date.now() });
     }
 
     window.OS = window.OS || {};

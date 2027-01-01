@@ -19,32 +19,31 @@ the best lazylist ever!!!!
 
 ## What is this?
 
-i love studying v7 is a study lazylist that looks like a Windows 7 desktop. It runs fully in your browser. There is nothing to install.
+i love studying is a study lazylist that runs fully in your browser. There is nothing to install.
 
-It has a desktop with icons, widgets on the right, a taskbar, and a Start menu. Windows can be moved, resized, minimized, maximized, and snapped to small screens. The browser (Internet Explorer) opens in its own window with tabs, an address bar, and back/forward buttons.
+It has a dark sidebar with tabs on the left: **Home**, **Games**, **Proxy**, **Links**, and **Tools**. The look is a dark blue app style with rounded cards.
 
-The main browser tabs are **Home**, **Games**, **Proxy**, and **Links**. The **Files** tab is off by default. You can turn it back on in **Settings → Preferences → Show old and unused apps that have since been removed**.
+The **Home** tab has a greeting, a search box (search the web or type a URL to open it in the proxy), and cards for Games, Proxy, Links, Tools, Account, and Settings.
 
-Built-in apps: Calculator, Notepad, Paint, Clock, Timer & Stopwatch, Calendar, Minesweeper, Task Manager, Command Prompt, Weather, Recycle Bin, and Settings.
+Built-in tools are in the **Tools** tab: Calculator, Notepad, Paint, Clock, Timer & Stopwatch, Calendar, Minesweeper, Task Manager, Command Prompt, Weather, Recycle Bin, and Settings. Each tool opens in a dialog.
 
-Accounts let you log in, register, or continue as a guest. Logged-in users can set a display name and a profile picture in Settings.
+Accounts are optional. You can use every tab and tool without an account. To sign in or register, click **Account** in the sidebar.
 
-The site loads its file list, game list, and link list from GitHub, so they stay current.
+The site loads its game list and link list from GitHub, so they stay current.
 
 If you are on a school network, check your rules before using the proxy or the about:blank tools.
 
 ## Features
 
-- **Desktop** - Icons, widgets (weather, analog clock, date, digital time, timer, CPU and RAM gauges, CPU graph), taskbar, Start menu, power menu, and a right-click desktop menu to add website or game icons.
-- **Games** - Play games from many GitHub sources in a tab. Search, filter by source, and go fullscreen. The slop filter hides low quality games (off, on, or extreme). Duplicate games are hidden by default. You can favorite games, see recently played games, and download a game as one HTML file or a ZIP.
-- **Proxy** - Open websites inside the page through ILS Prxy. Links and forms inside the proxy go back through the proxy. Back and forward buttons follow your proxy history, and you can open the current site in a new tab.
+- **Home** - Greeting, web search box that opens sites in the proxy, shortcut cards, Discord link, and footer.
+- **Games** - Play games from many GitHub sources. Search, filter by source, and go fullscreen. The slop filter hides low quality games (off, on, or extreme). Duplicate games are hidden by default. You can favorite games, see recently played games, and download a game as one HTML file or a ZIP. Use **Close game** in the top bar to go back to the list.
+- **Proxy** - Open websites inside the page through ILS Prxy. Links and forms inside the proxy go back through the proxy, and you can open the current site in a new tab.
 - **Links** - See all the links from i love studying v7. Reveal a link to copy or open it. The list loads from GitHub, with a local copy as a backup.
-- **Files (optional tab)** - Browse and preview `.svg` files from the repo, download one file, copy a link, or pack all visible files into a ZIP. You can also change the source to another GitHub repo and branch, and add your own SVG files with the Add button or by dragging them onto the page.
-- **Search shortcuts** - Press `/` in Files or Games to focus the search bar. Press `Esc` to clear it.
-- **Accounts** - Log in or register with a username and password (at least 4 characters), or continue as a guest. Display name and profile picture are saved to your profile.
+- **Tools** - Calculator, Notepad, Paint, Clock, Timer & Stopwatch, Calendar, Minesweeper, Task Manager, Command Prompt, Weather, Recycle Bin, and Settings, each in a dialog.
+- **Search shortcuts** - Press `/` in Games to focus the search bar. Press `Esc` to clear it.
+- **Accounts (optional)** - Log in or register with a username and password (at least 4 characters). Display name and profile picture are saved to your profile. You never have to sign in.
 - **Connor Corner** - Open the Connor Corner game from the link at the bottom of the Games page.
 - **Educational site** - Press `` ` `` (backtick) to show the NRNB educational site in fullscreen, and press `` ` `` again to come back. This does not open while you are typing in a field.
-- **Drag and drop** - Drop `.svg` files anywhere on the page to add them locally (they show in the Files tab when it is on).
 
 ## Accounts
 
@@ -54,16 +53,13 @@ The database rules live in `database.rules.json`. They let a signed-in user read
 
 ## Screenshots
 
-Screenshots of the current desktop are not in the repo yet. The old images in `screenshots/` show an older design and are not used by this README.
-
 ## Files
 
-- **index.html** - The main website: layout, tabs, games, proxy, links, proxy settings, Connor Corner, and the educational site switch.
-- **os.css** - Styles for the desktop, windows, widgets, taskbar, Start menu, dialogs, accounts, and Settings.
+- **index.html** - The main website: sidebar layout, Home, Games, Proxy, Links, Connor Corner, and the educational site switch.
+- **os.css** - Styles for the dark theme, sidebar, tabs, dialogs, accounts, Settings, and tools.
 - **os-core.js** - Shared helpers: saved preferences, weather, timer and stopwatch state, system stats, clocks.
-- **os-wm.js** - Window manager: open, close, focus, drag, resize, maximize, minimize, taskbar sync.
-- **os-shell.js** - Desktop icons, widgets, taskbar, Start menu, power menu, and desktop context menu.
-- **os-auth.js** - Accounts: login gate, register, guest mode, profile editing.
+- **os-tools.js** - The Tools tab: tool cards, the tool dialog, and the small bridge the tools use to open each other.
+- **os-auth.js** - Optional accounts: login, register, guest mode, profile editing.
 - **os-apps1.js** - Calculator, Notepad, Paint, Clock, Timer & Stopwatch, Calendar.
 - **os-apps2.js** - Minesweeper, Task Manager, Command Prompt, Weather, Recycle Bin, Settings.
 - **database.rules.json** - Firebase Realtime Database rules for profiles.

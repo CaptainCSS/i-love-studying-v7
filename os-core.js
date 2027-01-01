@@ -237,21 +237,21 @@
             const r1 = big ? 40.5 : 43.2, r2 = 45.4;
             ticks += '<line x1="' + (cx + Math.sin(a) * r1).toFixed(2) + '" y1="' + (cy - Math.cos(a) * r1).toFixed(2) +
                 '" x2="' + (cx + Math.sin(a) * r2).toFixed(2) + '" y2="' + (cy - Math.cos(a) * r2).toFixed(2) +
-                '" stroke="#1c2833" stroke-width="' + (big ? 1.2 : 0.5) + '"/>';
+                '" stroke="#8ea4c8" stroke-width="' + (big ? 1.2 : 0.5) + '"/>';
         }
         for (let n = 1; n <= 12; n++) {
             const a = n * 30 * Math.PI / 180;
             const x = cx + Math.sin(a) * 34.2, y = cy - Math.cos(a) * 34.2;
-            nums += '<text x="' + x.toFixed(2) + '" y="' + (y + 2.7).toFixed(2) + '" text-anchor="middle" font-size="7.4" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#0e1822">' + n + '</text>';
+            nums += '<text x="' + x.toFixed(2) + '" y="' + (y + 2.7).toFixed(2) + '" text-anchor="middle" font-size="7.4" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#d7e4f7">' + n + '</text>';
         }
         return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
-            '<circle cx="50" cy="50" r="48.4" fill="#ffffff" stroke="#1d2833" stroke-width="2.4"/>' +
-            '<circle cx="50" cy="50" r="45.6" fill="none" stroke="#cfd8e1" stroke-width="0.9"/>' +
+            '<circle cx="50" cy="50" r="48.4" fill="#0f1727" stroke="#3b4f74" stroke-width="2.4"/>' +
+            '<circle cx="50" cy="50" r="45.6" fill="none" stroke="#2b3b5c" stroke-width="0.9"/>' +
             ticks + nums +
-            '<g class="ck-hour"><line x1="50" y1="52.5" x2="50" y2="27" stroke="#101820" stroke-width="4.2" stroke-linecap="round"/></g>' +
-            '<g class="ck-min"><line x1="50" y1="53.5" x2="50" y2="17.5" stroke="#101820" stroke-width="2.9" stroke-linecap="round"/></g>' +
-            '<g class="ck-sec"><line x1="50" y1="58" x2="50" y2="13.5" stroke="#c22f1c" stroke-width="1.1" stroke-linecap="round"/></g>' +
-            '<circle cx="50" cy="50" r="2.6" fill="#101820"/><circle cx="50" cy="50" r="1.1" fill="#c22f1c"/>' +
+            '<g class="ck-hour"><line x1="50" y1="52.5" x2="50" y2="27" stroke="#eef4ff" stroke-width="4.2" stroke-linecap="round"/></g>' +
+            '<g class="ck-min"><line x1="50" y1="53.5" x2="50" y2="17.5" stroke="#eef4ff" stroke-width="2.9" stroke-linecap="round"/></g>' +
+            '<g class="ck-sec"><line x1="50" y1="58" x2="50" y2="13.5" stroke="#5b9dff" stroke-width="1.1" stroke-linecap="round"/></g>' +
+            '<circle cx="50" cy="50" r="2.6" fill="#eef4ff"/><circle cx="50" cy="50" r="1.1" fill="#5b9dff"/>' +
             '</svg>';
     }
     function setClockHands(container, h, m, s) {
