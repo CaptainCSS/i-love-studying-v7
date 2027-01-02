@@ -2,11 +2,11 @@
 
 **IF YOU WANT TO DMCA, PLEASE MAKE AN ISSUE - I DO NOT CHECK MY EMAIL!**
 
-# i love studying v7
+# Unblix
 
 the best lazylist ever!!!!
 
-[Website](https://tinyurl.com/ilovestudyingv7) · [Discord](https://discord.gg/ils) · [Blog](https://padlet.com/captain_css/captaincss-s-blog-s024p8aza8r6htjata7e)
+[Website](https://tinyurl.com/ilovestudyingv7) · [Discord](https://discord.gg/unblix) · [Blog](https://padlet.com/captain_css/captaincss-s-blog-s024p8aza8r6htjata7e)
 
 [![Stars](https://img.shields.io/github/stars/CaptainCSS/i-love-studying-v7?style=flat-square&label=stars)](https://github.com/CaptainCSS/i-love-studying-v7/stargazers)
 [![Forks](https://img.shields.io/github/forks/CaptainCSS/i-love-studying-v7?style=flat-square&label=forks)](https://github.com/CaptainCSS/i-love-studying-v7/forks)
@@ -19,7 +19,7 @@ the best lazylist ever!!!!
 
 ## What is this?
 
-i love studying is a study lazylist that runs fully in your browser. There is nothing to install.
+Unblix is a study lazylist that runs fully in your browser. There is nothing to install.
 
 It has a dark sidebar with tabs on the left: **Home**, **Games**, **Proxy**, **Links**, and **Tools**. The look is a dark blue app style with rounded cards.
 
@@ -37,8 +37,8 @@ If you are on a school network, check your rules before using the proxy or the a
 
 - **Home** - Greeting, web search box that opens sites in the proxy, shortcut cards, Discord link, and footer.
 - **Games** - Play games from many GitHub sources. Search, filter by source, and go fullscreen. The slop filter hides low quality games (off, on, or extreme). Duplicate games are hidden by default. You can favorite games, see recently played games, and download a game as one HTML file or a ZIP. Use **Close game** in the top bar to go back to the list.
-- **Proxy** - Open websites inside the page through ILS Prxy. Links and forms inside the proxy go back through the proxy, and you can open the current site in a new tab.
-- **Links** - See all the links from i love studying v7. Reveal a link to copy or open it. The list loads from GitHub, with a local copy as a backup.
+- **Proxy** - Open websites inside the page through Unblix Prxy. Links and forms inside the proxy go back through the proxy, and you can open the current site in a new tab.
+- **Links** - See all the links from Unblix. Reveal a link to copy or open it. The list loads from GitHub, with a local copy as a backup.
 - **Tools** - Calculator, Notepad, Paint, Clock, Timer & Stopwatch, Calendar, Minesweeper, Task Manager, Command Prompt, Weather, Recycle Bin, and Settings, each in a dialog.
 - **Search shortcuts** - Press `/` in Games to focus the search bar. Press `Esc` to clear it.
 - **Accounts (optional)** - Log in or register with a username and password (at least 4 characters). Display name and profile picture are saved to your profile. You never have to sign in.

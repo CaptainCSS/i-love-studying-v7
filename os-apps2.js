@@ -1,4 +1,4 @@
-/* i love studying v7 — OS apps part 2: Minesweeper, Task Manager, Command Prompt, Weather, Recycle Bin */
+/* Unblix — OS apps part 2: Minesweeper, Task Manager, Command Prompt, Weather, Recycle Bin */
 (function () {
     'use strict';
     const OS = window.OS;
@@ -143,7 +143,7 @@
             ] },
             { label: 'Options', items: [{ label: 'Always On Top', action: () => notify('Task Manager stays on top in spirit.', 'info') }] },
             { label: 'View', items: [{ label: 'Refresh Now', icon: 'fa-solid fa-rotate-right', action: () => { updateApps(); updatePerf(); } }] },
-            { label: 'Help', items: [{ label: 'About Task Manager', icon: 'fa-solid fa-circle-info', action: () => notify('Task Manager · i love studying v7', 'info') }] }
+            { label: 'Help', items: [{ label: 'About Task Manager', icon: 'fa-solid fa-circle-info', action: () => notify('Task Manager · Unblix', 'info') }] }
         ]);
         const tabs = document.createElement('div');
         tabs.className = 'app-tabs';
@@ -165,8 +165,8 @@
             '<div class="tm-stat"><span>CPU Usage</span><b data-el="tm-cpu-pct">0%</b></div>' +
             '<div class="tm-stat"><span>Memory</span><b data-el="tm-mem-pct">0%</b></div>' +
             '<div class="tm-stat"><span>Processes</span><b data-el="tm-procs">0</b></div>' +
-            '<div class="tm-sys"><strong>System</strong><br>i love studying tools<br><br>' +
-            '<strong>User</strong><br><span data-el="tm-user">' + escHtml((window.OS && OS.auth && OS.auth.getUser() && (OS.auth.getUser().displayName || OS.auth.getUser().username)) || 'ILS User') + '</span><br><br><strong>Uptime</strong><br><span data-el="tm-uptime">0:00:00</span><br><br>' +
+            '<div class="tm-sys"><strong>System</strong><br>Unblix tools<br><br>' +
+            '<strong>User</strong><br><span data-el="tm-user">' + escHtml((window.OS && OS.auth && OS.auth.getUser() && (OS.auth.getUser().displayName || OS.auth.getUser().username)) || 'Unblix User') + '</span><br><br><strong>Uptime</strong><br><span data-el="tm-uptime">0:00:00</span><br><br>' +
             '<strong>Tools open</strong><br><span data-el="tm-wincount">0</span></div>' +
             '</div></div>';
         root.append(menu, tabs, appsPane, perfPane);
@@ -247,7 +247,7 @@
        ============================================================ */
     function buildCmd(root, api) {
         root.classList.add('app-root', 'app-cmd');
-        const PROMPT = 'ils>';
+        const PROMPT = 'unblix>';
         root.innerHTML = '<div class="cmd-out"></div><div class="cmd-line"><span class="cmd-prompt">' + PROMPT + '</span>' +
             '<input class="cmd-input" type="text" autocomplete="off" spellcheck="false" aria-label="Command input"></div>';
         const out = root.querySelector('.cmd-out');
@@ -259,7 +259,7 @@
             root.scrollTop = root.scrollHeight;
         }
         function banner() {
-            print('i love studying tools');
+            print('Unblix tools');
             print('Type "help" to see the commands. Try "open calc" or "open notepad".');
             print('');
         }
@@ -306,7 +306,7 @@
                 case 'echo': print(rest); break;
                 case 'date': print(new Date().toDateString()); break;
                 case 'time': print(new Date().toLocaleTimeString()); break;
-                case 'ver': print('i love studying tools'); break;
+                case 'ver': print('Unblix tools'); break;
                 case 'whoami': print('guest'); break;
                 case 'dir': case 'ls':
                     print(' Tools:');

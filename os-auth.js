@@ -1,4 +1,4 @@
-/* i love studying v7 — accounts: Firebase Auth (username + password) and Realtime Database profile */
+/* Unblix — accounts: Firebase Auth (username + password) and Realtime Database profile */
 (function () {
     'use strict';
 

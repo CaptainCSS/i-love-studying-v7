@@ -1,4 +1,4 @@
-/* i love studying v7 — OS core: utilities, weather, timers, system stats, clock helpers */
+/* Unblix — OS core: utilities, weather, timers, system stats, clock helpers */
 (function () {
     'use strict';
     const OS = window.OS = window.OS || {};

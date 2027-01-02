@@ -1,4 +1,4 @@
-/* i love studying v7 — OS apps part 1: menu bar helper, Calculator, Notepad, Paint, Clock, Timer, Calendar */
+/* Unblix — OS apps part 1: menu bar helper, Calculator, Notepad, Paint, Clock, Timer, Calendar */
 (function () {
     'use strict';
     const OS = window.OS;
@@ -251,7 +251,7 @@
             },
             {
                 label: 'Help', items: [
-                    { label: 'About Notepad', icon: 'fa-solid fa-circle-info', action: () => notify('Notepad · i love studying v7', 'info') }
+                    { label: 'About Notepad', icon: 'fa-solid fa-circle-info', action: () => notify('Notepad · Unblix', 'info') }
                 ]
             }
         ]);

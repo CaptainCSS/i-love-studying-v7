@@ -1,4 +1,4 @@
-/* i love studying — Tools tab: shows the built-in tools in a clean dialog.
+/* Unblix — Tools tab: shows the built-in tools in a clean dialog.
    Also provides a small window-manager bridge so the old apps still work. */
 (function () {
     'use strict';
